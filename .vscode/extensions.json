@@ -1,5 +1,9 @@
 {
     "recommendations": [
-        "vbrocket.cursor-ai"
+        "vbrocket.cursor-ai",
+        "openai.chatgpt",
+        "dbaeumer.vscode-eslint",
+        "demonslayer.deep-ai",
+        "github.codespaces"
     ]
 }

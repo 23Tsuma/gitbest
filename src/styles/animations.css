@@ -3,6 +3,9 @@
    Premium motion design for Mum's Backpackers landing page
    ============================================================ */
 
+@import './mumsBackpackersGlow.css';
+
+
 /* ---------- KEYFRAMES ---------- */
 @keyframes fadeInUp {
   from {
@@ -250,8 +253,8 @@
     #c9a84c 100%
   );
   background-size: 200% auto;
-  background-clip: text;
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: shimmerText 4s linear infinite;
 }
@@ -259,15 +262,15 @@
 /* ---------- GLASSMORPHISM ---------- */
 .glass-card {
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .glass-card-dark {
   background: rgba(13, 27, 42, 0.6);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -294,8 +297,8 @@
 /* ---------- TEXT GRADIENT GOLD ---------- */
 .text-gradient-gold {
   background: linear-gradient(135deg, #f3d980 0%, #e5c158 50%, #c9a84c 100%);
-  background-clip: text;
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -350,14 +353,14 @@
 .carousel-wrapper {
   overflow: hidden;
   padding: 6px 0; 
-  mask-image: linear-gradient(
+  -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
     black 8%,
     black 92%,
     transparent 100%
   );
-  -webkit-mask-image: linear-gradient(
+  mask-image: linear-gradient(
     to right,
     transparent 0%,
     black 8%,

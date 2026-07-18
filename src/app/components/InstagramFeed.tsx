@@ -1,4 +1,5 @@
 import { Instagram, Heart, MessageCircle } from "lucide-react";
+import bch3 from "../../imports/bch3.png";
 
 const FEED = [
   {
@@ -126,7 +127,7 @@ export function InstagramFeed() {
       {/* 🖼️ KAYA BACKGROUND IMAGE CONTAINER */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
-        style={{ backgroundImage: `url('/src/imports/Nearby/kaya.png')` }} 
+        style={{ backgroundImage: `url(${bch3})` }} 
       />
       
       {/* VIGNETTE OVERLAY */}
@@ -134,12 +135,10 @@ export function InstagramFeed() {
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-10">
-          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "2.5rem", fontWeight: 700, color: "#ffffff" }} className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "2.5rem", fontWeight: 700, color: "#f1b83c" }} className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
             Inside Our Gallery
           </h2>
-          <p className="text-stone-300 mt-2 max-w-2xl mx-auto text-sm font-light leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-            Explore authentic images of our premium villas, traditional cottages, clear swimming pools, and spaces.
-          </p>
+        
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">

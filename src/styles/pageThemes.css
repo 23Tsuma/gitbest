@@ -1,0 +1,121 @@
+/* Page-specific themes for service pages */
+
+.page-hero--gold {
+  --accent: #c9a84c;
+  --accent-2: #f3d980;
+  --hero-1: rgba(201, 168, 76, 0.18);
+  --hero-2: rgba(13, 27, 42, 0.04);
+  --card-bg: rgba(255, 255, 255, 0.74);
+  --card-border: rgba(13, 27, 42, 0.12);
+}
+
+/* Shared service-page “travel” background layer */
+.page-hero--travel {
+  /* A gentle, common coastal/wilderness feel across all 4 pages */
+  --travel-bg: url("../imports/forest2.jpg");
+
+  /* Used by PageHero overlays */
+  --travel-overlay-1: rgba(13, 27, 42, 0.62);
+  --travel-overlay-2: rgba(255, 255, 255, 0.06);
+}
+
+
+.page-hero--blue {
+  --accent: #5b9bd5;
+  --accent-2: #d7ecff;
+  --hero-1: rgba(91, 155, 213, 0.18);
+  --hero-2: rgba(13, 27, 42, 0.04);
+  --card-bg: rgba(255, 255, 255, 0.78);
+  --card-border: rgba(13, 27, 42, 0.12);
+}
+
+.page-hero--forest {
+  --accent: #2a7f62;
+  --accent-2: #8ee6c3;
+  --hero-1: rgba(42, 127, 98, 0.18);
+  --hero-2: rgba(13, 27, 42, 0.04);
+  --card-bg: rgba(255, 255, 255, 0.78);
+  --card-border: rgba(13, 27, 42, 0.12);
+}
+
+.page-hero--coral {
+  --accent: #e8714a;
+  --accent-2: #ffd1c2;
+  --hero-1: rgba(232, 113, 74, 0.18);
+  --hero-2: rgba(13, 27, 42, 0.04);
+  --card-bg: rgba(255, 255, 255, 0.78);
+  --card-border: rgba(13, 27, 42, 0.12);
+}
+
+.page-hero__bg {
+  position: absolute;
+  inset: 0;
+
+  background:
+    /* common background image */
+    linear-gradient(180deg, var(--travel-overlay-1) 0%, rgba(13, 27, 42, 0.3) 45%, rgba(13, 27, 42, 0.62) 100%),
+    radial-gradient(900px 240px at 20% 0%, var(--accent-2), transparent 60%),
+    radial-gradient(620px 220px at 80% 10%, var(--hero-1), transparent 55%),
+    /* subtle wash */
+    linear-gradient(to bottom, var(--accent-2) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0));
+
+  /* image sits underneath gradients */
+  background-image: var(--travel-bg), none;
+  /* “Reduce size” effect so it doesn’t dominate above the fold */
+  background-size: 120% auto;
+  background-position: center 20%;
+  opacity: 1;
+
+}
+
+
+.page-hero__pattern {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(13, 27, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 27, 42, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 85%);
+  mask-image: linear-gradient(to bottom, black 40%, transparent 85%);
+  opacity: 0.55;
+}
+
+.page-hero__glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%) translateY(-40%);
+  background: radial-gradient(circle at center, var(--accent) 0%, rgba(201, 168, 76, 0) 65%);
+  filter: blur(14px);
+  opacity: 0.65;
+}
+
+.page-hero__eyebrow {
+  color: var(--accent);
+}
+
+.page-hero__divider {
+  background: linear-gradient(to right, var(--accent), rgba(201, 168, 76, 0));
+}
+
+/* Shared service-page card styling */
+.service-theme-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.service-theme-accent-line {
+  background: linear-gradient(to right, var(--accent), rgba(201, 168, 76, 0));
+}
+
+.service-theme-accent {
+  color: var(--accent);
+}
+

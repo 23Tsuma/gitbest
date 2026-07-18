@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Phone, MapPin, Instagram, Facebook, Twitter, Youtube } from "lucide-react";
+import { Mail, Phone, MapPin, Instagram, Facebook, Twitter, Youtube, Globe } from "lucide-react";
+
 import logoImg from "../../imports/logo.jpeg";
 import { useTranslation } from "react-i18next";
 
@@ -39,13 +40,11 @@ export function Footer() {
 
   return (
     <footer className="relative bg-[#050a10]/98 backdrop-blur-md border-t border-white/5 text-stone-200 z-10">
-      {/* Reduced vertical padding from py-12 to py-8 */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* Tightened column grid layout spacing from gap-8 to gap-6 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-6">
 
           {/* Brand Column */}
-          <div className="lg:col-span-2 space-y-3.5">
+          <div className="lg:col-span-2 space-y-3.5 pr-4">
             <div className="flex items-center gap-3">
               <img
                 src={logoImg}
@@ -63,7 +62,7 @@ export function Footer() {
             </div>
 
             <p className="text-stone-500 text-xs font-light leading-relaxed max-w-xs">
-              {t("footer.tagline")}
+              {t("contact.brandTagline")}
             </p>
 
             <div className="flex gap-1.5">
@@ -78,21 +77,65 @@ export function Footer() {
               ))}
             </div>
 
-            {/* Tightened contact info grid */}
+            {/* Contact info */}
             <div className="space-y-1.5 pt-2 border-t border-white/5 max-w-xs">
-              <a href="tel:+254734743568" className="flex items-center gap-2 text-stone-500 hover:text-[#c9a84c] text-xs transition-colors font-light">
+              <div className="text-[9px] font-bold uppercase tracking-widest text-[#c9a84c] font-mono mb-1">
+                Contact
+              </div>
+
+              <a
+                href="tel:+254723470690"
+                className="flex items-center gap-2 text-stone-500 hover:text-[#c9a84c] text-xs transition-colors font-light"
+              >
                 <Phone className="w-3 h-3 text-[#c9a84c]/60 shrink-0" />
-                +254 734 743 568
+                +254 723 470 690
               </a>
-              <a href="mailto:info@monikasafaris.com" className="flex items-center gap-2 text-stone-500 hover:text-[#c9a84c] text-xs transition-colors font-light">
+
+              <a
+                href="mailto:reservations@monikasafaris.com"
+                className="flex items-center gap-2 text-stone-500 hover:text-[#c9a84c] text-xs transition-colors font-light"
+              >
                 <Mail className="w-3 h-3 text-[#c9a84c]/60 shrink-0" />
-                info@monikasafaris.com
+                reservations@monikasafaris.com
               </a>
+
+              <a
+                href="https://www.mumsbackpackers.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-stone-500 hover:text-[#c9a84c] text-xs transition-colors font-light"
+              >
+                <Globe className="w-3 h-3 text-[#c9a84c]/60 shrink-0" />
+                www.mumsbackpackers.com
+              </a>
+
               <div className="flex items-center gap-2 text-stone-500 text-xs font-light">
                 <MapPin className="w-3 h-3 text-[#c9a84c]/60 shrink-0" />
-                Diani Beach Road, Kwale, Kenya
+                Diani Beach, Ratinga Area
               </div>
             </div>
+          </div>
+
+          {/* Services Column */}
+          <div className="space-y-2.5">
+            <div className="text-[#c9a84c] font-bold text-[9px] uppercase tracking-widest border-b border-white/5 pb-1.5 font-mono">
+              {t("contact.servicesLabel")}
+            </div>
+            <ul className="space-y-1.5">
+              {[
+                { key: "airportTransfers", to: "/airport-transfers" },
+                { key: "sgrTransfers", to: "/sgr-transfers" },
+                { key: "safaris", to: "/safaris" },
+                { key: "excursions", to: "/excursions" },
+              ].map(({ key, to }) => (
+                <li key={key} className="flex items-start gap-1.5 text-stone-500 text-xs font-light">
+                  <span className="text-[#c9a84c] mt-0.5 shrink-0">›</span>
+                  <Link to={to} className="hover:text-white transition-colors inline-block">
+                    {t(`contact.services.${key}`)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Stay Column */}
@@ -117,17 +160,17 @@ export function Footer() {
           {/* Explore Column */}
           <div className="space-y-2.5">
             <div className="text-[#c9a84c] font-bold text-[9px] uppercase tracking-widest border-b border-white/5 pb-1.5 font-mono">
-              {t("footer.explore")}
+              {t("explore") || "Explore"}
             </div>
             <ul className="space-y-1.5">
               {[
-                { labelKey: "map", to: "/map" },
-                { labelKey: "gallery", to: "/gallery" },
-                { labelKey: "nearbyAttractions", to: "/nearby" },
-              ].map(({ labelKey, to }) => (
+                { labelKey: "Interactive Map", fallback: "Interactive Map", to: "/map" },
+                { labelKey: "nav.gallery", fallback: "Gallery", to: "/gallery" },
+                { labelKey: "NearbyAttractions", fallback: "Nearby Attractions", to: "/nearby" },
+              ].map(({ labelKey, fallback, to }) => (
                 <li key={labelKey}>
                   <Link to={to} className="text-stone-500 hover:text-white text-xs font-light transition-all duration-200 inline-block hover:translate-x-0.5">
-                    {t(`footer.${labelKey}`) || t(`nav.${labelKey}`)}
+                    {t(labelKey) || fallback}
                   </Link>
                 </li>
               ))}
@@ -145,14 +188,7 @@ export function Footer() {
                   {t("nav.aboutUs")}
                 </Link>
               </li>
-              <li>
-                <button
-                  onClick={handleHandpickedStays}
-                  className="text-stone-500 hover:text-white text-xs font-light transition-all duration-200 inline-block hover:translate-x-0.5 text-left"
-                >
-                  {t("nav.villasAndCottages")}
-                </button>
-              </li>
+           
               <li>
                 <Link to="/stay" className="text-stone-500 hover:text-white text-xs font-light transition-all duration-200 inline-block hover:translate-x-0.5">
                   {t("footer.allProperties")}
@@ -160,10 +196,11 @@ export function Footer() {
               </li>
             </ul>
           </div>
+
         </div>
       </div>
 
-      {/* Bottom bar - Reduced layout padding from py-4 to py-3 */}
+      {/* Bottom bar */}
       <div className="border-t border-white/5 bg-black/30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-600 font-light">
           <span>{t("footer.copyright")}</span>
@@ -175,7 +212,7 @@ export function Footer() {
         </div>
       </div>
 
-      {/* WhatsApp Pin */}
+      {/* WhatsApp Floating Pin */}
       <a
         href="https://wa.me/254734743568?text=Hi%20Mum's%20Backpackers!%20I'd%20like%20to%20enquire%20about%20a%20stay%20in%20Diani."
         target="_blank"

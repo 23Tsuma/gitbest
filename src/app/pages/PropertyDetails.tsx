@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 import { RotatingImage } from "../components/RotatingImage";
 
+import bch3 from "../../imports/bch3.png";
+import forestBg from "../../imports/forest2.jpg";
+
 import mums1 from "../../imports/images/mums-2.jpg";
 import mums2 from "../../imports/images/mums-3.jpg";
 import mums3 from "../../imports/images/soul-bed.jpg";
@@ -231,8 +234,9 @@ function getPropertyMeta(key: PropertyKey | null) {
 /* =================== FULL-SCREEN GALLERY MODAL =================== */
 function GalleryModal({ images, startIdx, onClose }: { images: string[]; startIdx: number; onClose: () => void }) {
   const [idx, setIdx] = useState(startIdx);
-  const prev = () => setIdx(i => (i - 1 + images.length) % images.length);
-  const next = () => setIdx(i => (i + 1) % images.length);
+  const prev = () => setIdx((i: number) => (i - 1 + images.length) % images.length);
+  const next = () => setIdx((i: number) => (i + 1) % images.length);
+
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -285,6 +289,12 @@ export default function PropertyDetails() {
   const [activeTab, setActiveTab] = useState<"overview" | "rates" | "gallery">("overview");
   const sidebarRef = useRef<HTMLDivElement>(null);
 
+  // Interval-based slideshow for the “pictures” section
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [slideshowIdx, setSlideshowIdx] = useState(0);
+  const [hoveringSlideshow, setHoveringSlideshow] = useState(false);
+
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [propertyId]);
@@ -320,7 +330,7 @@ export default function PropertyDetails() {
       bahari: "Bahari Dhow", sasafina: "Safina Villa", safina: "Safina Villa",
     };
     if (key && names[key]) return names[key];
-    return `Property ${propertyId ?? ""}`;
+    return "Flamboyant Villa";
   }, [key, propertyId]);
 
   const propertyTypeLabel = useMemo(() => {
@@ -344,89 +354,96 @@ export default function PropertyDetails() {
   /* Gallery grid images */
   const gridImages = heroImages.slice(0, 5);
 
+  // Slideshow images (use the same ones as the overview mosaic)
+  const slideshowImages = gridImages;
+
+  // Keep slideshowIdx within bounds when images change
+  useEffect(() => {
+    if (!slideshowImages.length) return;
+    setSlideshowIdx((i) => Math.min(i, slideshowImages.length - 1));
+  }, [slideshowImages.length]);
+
+  // Auto-rotate every 4.5s; pause when user hovers or when modal is open
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (hoveringSlideshow) return;
+    if (galleryOpen) return;
+    if (slideshowImages.length <= 1) return;
+
+    const interval = window.setInterval(() => {
+      setSlideshowIdx((i) => (i + 1) % slideshowImages.length);
+    }, 4500);
+
+    return () => window.clearInterval(interval);
+  }, [autoPlay, hoveringSlideshow, galleryOpen, slideshowImages.length]);
+
+  const detailSectionClass = "rounded-2xl border border-[#f8e7b0]/25 bg-black/45 p-5 shadow-xl backdrop-blur-md";
+  const photoSectionClass = "rounded-2xl border border-[#f8e7b0]/25 bg-black/45 p-6 sm:p-7 shadow-xl backdrop-blur-md";
+
   return (
-    <div className="min-h-screen bg-neutral-50 text-slate-800 antialiased pt-28 relative">
-      {/* full-width hero background image */}
-      {heroImages?.[0] && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10"
-        >
-          <img
-            src={heroImages[0]}
-            alt=""
-            className="w-full h-full object-cover"
-            loading="eager"
-          />
-          {/* readability overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/10" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-[#c9a84c]/25 via-transparent to-transparent" />
-        </div>
-      )}
-
-      {/* page theme polish (kept) */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-[#c9a84c]/20 via-transparent to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(201,168,76,0.25),transparent_55%)]" />
+    <div
+      className="min-h-screen text-[#f8e7b0] antialiased pt-28 relative bg-cover bg-center bg-fixed"
+      style={{
+        backgroundImage:
+           `url(${bch3})`,
+      }}
+    >
       {/* ====== PROPERTY ACTIONS ====== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-6">
-
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white border border-slate-200/80 backdrop-blur-xl rounded-3xl p-4 shadow-sm">
-          <div className="flex flex-wrap items-center gap-3 md:justify-end w-full">
-            <button
-              onClick={() => setSaved(!saved)}
-              className="flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-xs transition font-medium px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-400 bg-slate-50"
-            >
-              <Heart className={`w-3.5 h-3.5 ${saved ? "fill-rose-500 text-rose-500" : ""}`} />
-              Save
-            </button>
-          </div>
-        </div>
+      <div className="max-w-[92rem] mx-auto px-4 sm:px-6 mb-6 flex justify-end">
+        <button
+          onClick={() => setSaved(!saved)}
+          className="flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-xs transition font-medium px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-400 bg-white/70 backdrop-blur-xl shadow-sm"
+        >
+          <Heart className={`w-3.5 h-3.5 ${saved ? "fill-rose-500 text-rose-500" : ""}`} />
+          Save
+        </button>
       </div>
 
 
+
       {/* ====== MAIN LAYOUT: LEFT CONTENT + RIGHT SIDEBAR ====== */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10">
+      <div className="max-w-[92rem] mx-auto px-4 sm:px-6 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-8">
 
           {/* ====== LEFT COLUMN ====== */}
           <div>
             {/* Property Header */}
-            <div className="mb-8">
+            <div className={`${detailSectionClass} mb-8`}>
               <div className="flex items-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c9a84c]/10 border border-[#c9a84c]/30 text-[#b8922e] text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 border border-[#f8e7b0]/35 text-[#f8e7b0] text-[10px] font-bold uppercase tracking-widest backdrop-blur-xl shadow-sm">
                   <Award className="w-3 h-3" />
                   {propertyTypeLabel}
                 </span>
-                <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 text-[10px] font-medium shadow-sm">
-                  <MapPin className="w-3 h-3 text-[#c9a84c]" />
+                <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-black/40 border border-[#f8e7b0]/35 text-[#f8e7b0] text-[10px] font-medium shadow-sm backdrop-blur-xl">
+                  <MapPin className="w-3 h-3 text-[#f1d26a]" />
                   Diani Beach, Kenya
                 </span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
+              <h1 className="text-4xl sm:text-5xl font-black text-[#fff2c2] tracking-tight mb-4 drop-shadow-[0_3px_10px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>
                 {propertyName}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+              <div className="flex flex-wrap items-center gap-4 text-sm text-[#f8e7b0] drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]">
                 <div className="flex items-center gap-1.5">
                   <Star className="w-4 h-4 fill-[#c9a84c] text-[#c9a84c]" />
-                  <span className="font-bold text-slate-900">{meta.rating}</span>
+                  <span className="font-bold text-[#fff2c2]">{meta.rating}</span>
                   <span>({meta.reviews} reviews)</span>
                 </div>
-                <span className="text-slate-300">·</span>
-                <span className="flex items-center gap-1.5"><Users className="w-4 h-4 text-slate-400" /> {meta.guests} guests</span>
-                <span className="text-slate-300">·</span>
-                <span className="flex items-center gap-1.5"><BedDouble className="w-4 h-4 text-slate-400" /> {meta.beds} bedrooms</span>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#f8e7b0]/70">·</span>
+                <span className="flex items-center gap-1.5"><Users className="w-4 h-4 text-[#f8e7b0]/85" /> {meta.guests} guests</span>
+                <span className="text-[#f8e7b0]/70">·</span>
+                <span className="flex items-center gap-1.5"><BedDouble className="w-4 h-4 text-[#f8e7b0]/85" /> {meta.beds} bedrooms</span>
+                <span className="text-[#f8e7b0]/70">·</span>
                 <span>{meta.baths} bathrooms</span>
               </div>
             </div>
 
             {/* Divider */}
-            <div className="h-px bg-slate-200 mb-8" />
+            <div className="h-px bg-[#f8e7b0]/35 mb-8" />
 
             {/* Tabs */}
-            <div className="flex gap-1 mb-8 bg-slate-200/60 p-1 rounded-xl border border-slate-200/80 w-fit">
+            <div className="flex gap-1 mb-8 bg-black/35 p-1 rounded-xl border border-[#f8e7b0]/25 w-fit backdrop-blur-xl">
               {(["overview", "rates", "gallery"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -434,7 +451,7 @@ export default function PropertyDetails() {
                   className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
                     activeTab === tab
                       ? "bg-[#c9a84c] text-white shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
+                      : "text-[#f8e7b0] hover:text-[#fff2c2]"
                   }`}
                 >
                   {tab}
@@ -446,43 +463,102 @@ export default function PropertyDetails() {
             {activeTab === "overview" && (
               <div className="space-y-10">
                 {/* Description */}
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>About this property</h2>
-                  <p className="text-slate-600 leading-relaxed text-sm">{propertyDescription}</p>
+                <div className={detailSectionClass}>
+                  <h2 className="text-xl font-bold text-[#fff2c2] mb-4 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>About this property</h2>
+                  <p className="text-[#f8e7b0] leading-relaxed text-sm drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]">{propertyDescription}</p>
                 </div>
 
-                {/* ====== PHOTO GALLERY MOSAIC (moved below description) ====== */}
-                <div className="pt-2">
-                  <div className="max-w-7xl mx-auto px-0">
-                    <div className="grid grid-cols-4 grid-rows-2 gap-2 rounded-2xl overflow-hidden h-[420px] sm:h-[520px] shadow-sm border border-slate-200/60">
-                      {/* Main large image */}
-                      <div className="col-span-2 row-span-2 relative cursor-pointer group" onClick={() => openGallery(0)}>
-                        <img src={gridImages[0]} alt={propertyName} className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-500" />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                      </div>
-                      {/* 4 smaller images */}
-                      {gridImages.slice(1, 5).map((img, i) => (
-                        <div key={i} className="relative cursor-pointer group overflow-hidden" onClick={() => openGallery(i + 1)}>
-                          <img src={img} alt={`${propertyName} ${i + 2}`} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500" />
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                          {/* Show all photos button on last thumb */}
-                          {i === 3 && heroImages.length > 5 && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-                              <span className="text-white font-bold text-sm">+{heroImages.length - 5} photos</span>
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                {/* ====== PICTURES (interval-based slideshow + thumbnails) ====== */}
+                <div className={photoSectionClass}>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <h3
+                      className="text-lg font-bold text-[#fff2c2] drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]"
+                      style={{ fontFamily: "'Playfair Display', serif" }}
+                    >
+                      Pictures
+                    </h3>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAutoPlay((v) => !v)}
+                        className="text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full border border-[#f8e7b0]/25 bg-black/30 hover:bg-black/40 transition"
+                        aria-pressed={autoPlay}
+                      >
+                        {autoPlay ? "Auto: On" : "Auto: Off"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlideshowIdx((i) => (i - 1 + slideshowImages.length) % slideshowImages.length)}
+                        className="w-9 h-9 rounded-full bg-black/30 border border-[#f8e7b0]/25 hover:bg-black/40 transition flex items-center justify-center"
+                        aria-label="Previous image"
+                      >
+                        <ChevronLeft className="w-4 h-4 text-[#f8e7b0]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlideshowIdx((i) => (i + 1) % slideshowImages.length)}
+                        className="w-9 h-9 rounded-full bg-black/30 border border-[#f8e7b0]/25 hover:bg-black/40 transition flex items-center justify-center"
+                        aria-label="Next image"
+                      >
+                        <ChevronRight className="w-4 h-4 text-[#f8e7b0]" />
+                      </button>
                     </div>
+                  </div>
+
+                  <div
+                    className="grid grid-cols-4 grid-rows-2 gap-3 rounded-2xl overflow-hidden shadow-sm border border-slate-200/60 h-[420px] sm:h-[520px] lg:h-[580px]"
+                    onMouseEnter={() => setHoveringSlideshow(true)}
+                    onMouseLeave={() => setHoveringSlideshow(false)}
+                  >
+                    {/* Main “full” image (auto-rotates) */}
+                    <div
+                      className="col-span-2 row-span-2 relative cursor-pointer group"
+                      onClick={() => openGallery(slideshowIdx)}
+                    >
+                      <img
+                        src={slideshowImages[slideshowIdx]}
+                        alt={propertyName}
+                        className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                    </div>
+
+                    {/* Thumbnails */}
+                    {gridImages.slice(0, 4).map((img, i) => (
+                      <div
+                        key={i}
+                        className="relative cursor-pointer group overflow-hidden"
+                        onClick={() => openGallery(i)}
+                      >
+                        <img
+                          src={img}
+                          alt={`${propertyName} ${i + 1}`}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+
+                        {heroImages.length > 5 && i === 3 && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                            <span className="text-white font-bold text-sm">+{heroImages.length - 5} photos</span>
+                          </div>
+                        )}
+
+                        {slideshowIdx === i && (
+                          <div className="absolute inset-0 ring-2 ring-[#c9a84c]/90 ring-inset" />
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <div className="h-px bg-slate-200" />
+
+                <div className="h-px bg-[#f8e7b0]/35" />
 
 
                 {/* Amenities */}
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-5" style={{ fontFamily: "'Playfair Display', serif" }}>What's included</h2>
+                <div className={detailSectionClass}>
+                  <h2 className="text-xl font-bold text-[#fff2c2] mb-5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>What's included</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {amenities.map(({ icon: Icon, label }) => (
                       <div key={label} className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3.5 hover:border-[#c9a84c]/40 hover:shadow-sm transition-all shadow-sm">
@@ -495,11 +571,11 @@ export default function PropertyDetails() {
                   </div>
                 </div>
 
-                <div className="h-px bg-slate-200" />
+                <div className="h-px bg-[#f8e7b0]/35" />
 
                 {/* Stay details */}
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-5" style={{ fontFamily: "'Playfair Display', serif" }}>Stay details</h2>
+                <div className={detailSectionClass}>
+                  <h2 className="text-xl font-bold text-[#fff2c2] mb-5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>Stay details</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {[
                       { label: "Check-in", value: "From 12:00 noon", icon: Clock },
@@ -520,9 +596,9 @@ export default function PropertyDetails() {
                 {/* Enzi-specific content */}
                 {key === "enzi" && (
                   <>
-                    <div className="h-px bg-slate-200" />
-                    <div>
-                      <h2 className="text-xl font-bold text-slate-900 mb-5" style={{ fontFamily: "'Playfair Display', serif" }}>Apartment Features</h2>
+                    <div className="h-px bg-[#f8e7b0]/35" />
+                    <div className={detailSectionClass}>
+                      <h2 className="text-xl font-bold text-[#fff2c2] mb-5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>Apartment Features</h2>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {ENZI_FEATURES.map((feature) => (
                           <div key={feature} className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
@@ -539,8 +615,8 @@ export default function PropertyDetails() {
 
             {/* ====== TAB: RATES ====== */}
             {activeTab === "rates" && (
-              <div className="space-y-6">
-                <h2 className="text-xl font-bold text-slate-900" style={{ fontFamily: "'Playfair Display', serif" }}>Room Rates & Packages</h2>
+              <div className={`${detailSectionClass} space-y-6`}>
+                <h2 className="text-xl font-bold text-[#fff2c2] drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" style={{ fontFamily: "'Playfair Display', serif" }}>Room Rates & Packages</h2>
                 {key === "enzi" ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {ENZI_ROOM_PRICES.map((room) => (
@@ -617,7 +693,7 @@ export default function PropertyDetails() {
 
             {/* ====== TAB: GALLERY ====== */}
             {activeTab === "gallery" && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className={`${photoSectionClass} grid grid-cols-2 sm:grid-cols-3 gap-4`}>
                 {heroImages.map((img, i) => (
                   <div key={i} className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 cursor-pointer border border-slate-200/60 shadow-sm relative group" onClick={() => openGallery(i)}>
                     <img src={img} alt={`${propertyName} asset ${i + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />

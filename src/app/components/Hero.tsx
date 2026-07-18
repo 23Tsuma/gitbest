@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { Search, Calendar, Users, MapPin, ChevronDown, Sparkles, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import mnazi from "@/imports/mnazi.png";
+const GOLDEN_HOUR_BG =
+  new URL("../imports/bch3.png", import.meta.url).toString();
 
-const HERO_BG = mnazi;
+
+
 
 function useCountUp(target: number, duration: number = 2000, start: boolean = true) {
   const [count, setCount] = useState(0);
@@ -77,10 +79,9 @@ export function Hero({ onSearch }: { onSearch?: (q: any) => void }) {
   };
 
   const resolveHeroBg = (): string => {
-    if (!HERO_BG) return "";
-    if (typeof HERO_BG === "string") return HERO_BG;
-    return (HERO_BG as any).src || "";
+    return GOLDEN_HOUR_BG;
   };
+
 
   return (
     <section
@@ -91,9 +92,15 @@ export function Hero({ onSearch }: { onSearch?: (q: any) => void }) {
       <div className="absolute inset-0 bg-[#0d1b2a]">
         <img
           src={resolveHeroBg()}
-          alt="Diani Beach white sand and turquoise ocean"
+          alt="Diani Beach Premium Golden Hour Seashore"
           className="absolute inset-0 w-full h-full object-cover opacity-60 animate-ken-burns"
+          onError={(e) => {
+
+            const img = e.currentTarget;
+            console.warn("Hero background failed to load:", img.src);
+          }}
         />
+
         <div className="absolute inset-0 bg-gradient-to-b from-[#0d1b2a]/70 via-[#0d1b2a]/30 to-[#0d1b2a]/90" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[#c9a84c]/10 rounded-full blur-[120px] pointer-events-none" />
       </div>

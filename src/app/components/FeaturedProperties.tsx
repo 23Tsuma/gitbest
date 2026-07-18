@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Heart, MapPin, Star, Users, ChevronDown, Calendar, ArrowRight, Waves } from "lucide-react";
 
+const MUMS_NAME = "Mum's Backpackers";
+
+
 import { PROPERTIES, type Property } from "../data/properties";
 import { RotatingImage } from "./RotatingImage";
 import { useCurrency } from "../context/CurrencyContext";
@@ -33,15 +36,29 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
   const rotatingImages = PROPERTY_ROTATING_IMAGES[p.name];
   const { formatPrice } = useCurrency();
 
+  const isMums = p.name === MUMS_NAME;
+
   return (
     <div className="group relative bg-white border border-emerald-100 rounded-2xl overflow-hidden hover:border-emerald-400/50 transition-all duration-400 hover:shadow-xl hover:shadow-emerald-200/60 flex flex-col shadow-sm">
+
       {/* Image */}
       <div className="relative h-56 overflow-hidden bg-[#0b1219]">
         {!imgError ? (
           rotatingImages ? (
-            <RotatingImage images={rotatingImages} intervalMs={6000} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+          <RotatingImage
+            images={rotatingImages}
+            intervalMs={7000}
+            alt={p.name}
+            className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ${isMums ? "mums-backpackers-white-glow" : ""}`}
+          />
+
           ) : (
-            <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onError={() => setImgError(true)} />
+            <img
+              src={p.image}
+              alt={p.name}
+              className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ${isMums ? "mums-backpackers-white-glow" : ""}`}
+              onError={() => setImgError(true)}
+            />
           )
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-[#0b1219]">
@@ -97,7 +114,10 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
             <MapPin className="w-3 h-3 text-emerald-500/80" /> {p.location}
           </span>
           <span className="flex items-center gap-1">
-            <Users className="w-3 h-3 text-emerald-500/80" /> {p.guests} guests
+            <Users className="w-3 h-3 text-emerald-500/80" />
+            {p.minGuests === p.maxGuests
+              ? `${p.maxGuests} guest${p.maxGuests === 1 ? "" : "s"}`
+              : `${p.minGuests}–${p.maxGuests} guests`}
           </span>
           <span className="text-stone-400">{p.beds} beds · {p.baths} baths</span>
         </div>
@@ -184,18 +204,29 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
       }
     };
 
-    const searchHandler = () => {
-      setSearchSubmitted(true);
+    const searchHandler = (e: Event) => {
+      const ce = e as CustomEvent<{ type?: string; guests?: number }>;
+      if (ce.detail) {
+        setSearchSubmitted(true);
+        setActiveFilter("All");
+        setVisibleCount(PAGE_SIZE);
+      }
+    };
+
+    const clearHandler = () => {
+      setSearchSubmitted(false);
       setActiveFilter("All");
       setVisibleCount(PAGE_SIZE);
     };
 
     window.addEventListener("openBookingModal", handler as EventListener);
-    window.addEventListener("heroSearchSubmitted", searchHandler);
+    window.addEventListener("heroSearchSubmitted", searchHandler as EventListener);
+    window.addEventListener("heroClearSearch", clearHandler as EventListener);
 
     return () => {
       window.removeEventListener("openBookingModal", handler as EventListener);
-      window.removeEventListener("heroSearchSubmitted", searchHandler);
+      window.removeEventListener("heroSearchSubmitted", searchHandler as EventListener);
+      window.removeEventListener("heroClearSearch", clearHandler as EventListener);
     };
   }, []);
 
@@ -236,9 +267,14 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
         }
       }
 
-      // Guests dropdown requirement: apply guest filtering AFTER search submit.
-      if (searchSubmitted && typeof guestCount === "number" && p.guests < guestCount) {
-        return false;
+      // Guests dropdown requirement: only show properties that can fit the requested
+      // party size, using each property's min/max guest range.
+      if (searchSubmitted && typeof guestCount === "number") {
+        const min = p.minGuests ?? 1;
+        const max = p.maxGuests ?? p.guests;
+        if (guestCount < min || guestCount > max) {
+          return false;
+        }
       }
 
       // Existing category pills are independent of hero filtering.
@@ -264,7 +300,7 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
       if (sortBy === "Most Reviews") return b.reviews - a.reviews;
       return 0;
     });
-  }, [activeFilter, sortBy, searchSubmitted]);
+  }, [activeFilter, sortBy, searchSubmitted, propertyType, guestCount]);
 
 
   const visibleProperties = filteredAndSorted.slice(0, visibleCount);
@@ -281,10 +317,42 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
   };
 
   return (
-    <section className="py-20 bg-[#f0fdf4] relative overflow-hidden">
-      {/* Ambient glows */}
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-200/30 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-emerald-300/20 rounded-full blur-[140px] pointer-events-none" />
+    <section id="handpicked-stays" className="py-20 relative overflow-hidden">
+      {/* Creamy warm gradient base */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#fbf3e1] via-[#f7ecd4] to-[#efe1c4] pointer-events-none" />
+
+      {/* Faint cream paper texture - tiny dots */}
+      <div
+        className="absolute inset-0 opacity-[0.06] pointer-events-none mix-blend-multiply"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%238a6a2b'%3E%3Ccircle cx='10' cy='10' r='0.7'/%3E%3Ccircle cx='30' cy='20' r='0.5'/%3E%3Ccircle cx='50' cy='8' r='0.8'/%3E%3Ccircle cx='70' cy='25' r='0.6'/%3E%3Ccircle cx='15' cy='40' r='0.6'/%3E%3Ccircle cx='40' cy='45' r='0.7'/%3E%3Ccircle cx='65' cy='55' r='0.5'/%3E%3Ccircle cx='20' cy='65' r='0.8'/%3E%3Ccircle cx='45' cy='70' r='0.6'/%3E%3Ccircle cx='70' cy='75' r='0.7'/%3E%3C/g%3E%3C/svg%3E")`,
+          backgroundSize: '120px 120px'
+        }}
+      />
+
+      {/* Gold hairline divider */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#a8842f]/60 to-transparent pointer-events-none" />
+
+      {/* Warm ambient glows */}
+      <div className="absolute -top-24 -left-16 w-[28rem] h-[28rem] bg-[#e9c97a]/30 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-1/3 -right-40 w-[34rem] h-[34rem] bg-[#d4a857]/25 rounded-full blur-[150px] pointer-events-none" />
+      <div className="absolute -bottom-24 left-1/4 w-96 h-96 bg-[#c9a84c]/20 rounded-full blur-[140px] pointer-events-none" />
+
+      {/* Decorative botanical sprig - top right */}
+      <svg className="absolute -top-8 -right-8 w-72 h-72 text-[#8a6a2b]/[0.08] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+        <path d="M40 180 Q70 130 100 90 Q130 50 170 20" />
+        <path d="M55 155 Q70 140 85 145" />
+        <path d="M70 130 Q90 115 105 120" />
+        <path d="M90 100 Q110 85 125 90" />
+        <path d="M115 70 Q135 55 150 60" />
+        <path d="M140 40 Q160 25 175 30" />
+        <circle cx="170" cy="20" r="6" fill="currentColor" opacity="0.6" />
+      </svg>
+
+      {/* Decorative organic blob - bottom left */}
+      <svg className="absolute -bottom-10 -left-12 w-80 h-80 text-[#a8842f]/[0.07] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="currentColor">
+        <path d="M40 100 Q30 50 80 35 Q140 25 165 70 Q190 120 150 160 Q100 195 60 165 Q20 135 40 100 Z" />
+      </svg>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
 
@@ -329,7 +397,7 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2 mb-10">
+        <div className="flex flex-wrap gap-2 mb-6">
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -345,6 +413,35 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
             </button>
           ))}
         </div>
+
+        {/* Active search summary */}
+        {searchSubmitted && (
+          <div className="mb-8 flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
+              <Users className="w-3 h-3" />
+              {guestCount ?? 0} guest{(guestCount ?? 0) === 1 ? "" : "s"}
+            </span>
+            {propertyType && propertyType !== "all" && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium capitalize">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {propertyType}s
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSearchSubmitted(false);
+                setActiveFilter("All");
+                setVisibleCount(PAGE_SIZE);
+                window.dispatchEvent(new CustomEvent("heroClearSearch"));
+              }}
+              className="ml-1 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+            >
+              <span className="text-[10px]">✕</span>
+              Clear search
+            </button>
+          </div>
+        )}
 
         {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -378,7 +475,37 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
 
         {filteredAndSorted.length === 0 && (
           <div className="text-center py-20">
-            <p className="text-stone-500 text-sm">No properties match this filter. Try a different category.</p>
+            <div className="inline-flex flex-col items-center gap-3 max-w-md mx-auto">
+              <div className="w-14 h-14 rounded-full bg-[#c9a84c]/10 border border-[#c9a84c]/30 flex items-center justify-center">
+                <Waves className="w-7 h-7 text-[#c9a84c]" />
+              </div>
+              <h3 className="text-xl font-semibold text-[#1c2735]" style={{ fontFamily: "'Playfair Display', serif" }}>
+                No properties found
+              </h3>
+              <p className="text-stone-500 text-sm leading-relaxed">
+                {searchSubmitted
+                  ? `We couldn't find a stay matching ${guestCount ?? 0} guest${(guestCount ?? 0) === 1 ? "" : "s"}${
+                      propertyType && propertyType !== "all"
+                        ? ` in the "${propertyType}" category`
+                        : ""
+                    }. Try a different number of guests or browse all stays below.`
+                  : "No properties match this filter. Try a different category."}
+              </p>
+              {searchSubmitted && (
+                <button
+                  onClick={() => {
+                    setSearchSubmitted(false);
+                    setActiveFilter("All");
+                    setVisibleCount(PAGE_SIZE);
+                    window.dispatchEvent(new CustomEvent("heroClearSearch"));
+                  }}
+                  className="mt-2 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#c9a84c] to-[#e5c158] text-[#0B151F] text-xs font-bold tracking-widest uppercase hover:brightness-110 transition shadow-sm"
+                  type="button"
+                >
+                  Show all properties
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

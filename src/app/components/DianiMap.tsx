@@ -3,6 +3,8 @@ import { Navigation, Compass, MapPin } from "lucide-react";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import bch3 from "../../imports/bch3.png";
+
 
 type PinCategory = "Villas" | "Hotels";
 
@@ -73,7 +75,7 @@ export function DianiMap() {
       {/* 🖼️ KAYA BACKGROUND IMAGE CONTAINER */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
-        style={{ backgroundImage: `url('/src/imports/Nearby/kaya.PNG')` }} 
+        style={{ backgroundImage: `url(${bch3})` }} 
       />
       
       {/* VIGNETTE OVERLAY */}

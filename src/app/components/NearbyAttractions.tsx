@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { MapPin, Compass, ArrowRight } from "lucide-react";
+import bch3 from "../../imports/bch3.png";
 
 type NearbyItem = {
   title: string;
@@ -77,7 +78,7 @@ export default function NearbyAttractions() {
       {/* 🖼️ KAYA BACKGROUND IMAGE CONTAINER */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
-        style={{ backgroundImage: `url('/src/imports/Nearby/kaya.PNG')` }} 
+        style={{ backgroundImage: `url(${bch3})` }} 
       />
       
       {/* VIGNETTE OVERLAY (Smooth integration block for text readability over the image) */}

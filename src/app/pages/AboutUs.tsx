@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import "../../styles/aboutUs.css";
+import bch3 from "../../imports/bch3.png";
 
 export default function AboutUs() {
   useEffect(() => {
@@ -12,7 +13,7 @@ export default function AboutUs() {
       {/* 🖼️ KAYA BACKGROUND IMAGE CONTAINER */}
       <div 
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none z-0"
-        style={{ backgroundImage: `url('/src/imports/Nearby/kaya.png')` }} 
+        style={{ backgroundImage: `url(${bch3})`}} 
       />
       
       {/* GLOBAL CINEMATIC OVERLAY LAYER */}

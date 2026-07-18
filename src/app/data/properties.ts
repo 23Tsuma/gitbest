@@ -16,6 +16,8 @@ export type Property = {
   rating: number;
   reviews: number;
   guests: number;
+  minGuests: number;
+  maxGuests: number;
   beds: number;
   baths: number;
   image: string;
@@ -36,7 +38,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 17,
     rating: 4.97,
     reviews: 214,
-    guests: 8,
+    guests: 3,
+    minGuests: 1,
+    maxGuests: 3,
     beds: 4,
     baths: 3,
     image: "/src/imports/images/mums-2.jpg",
@@ -56,7 +60,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 77,
     rating: 4.85,
     reviews: 631,
-    guests: 6,
+    guests: 8,
+    minGuests: 2,
+    maxGuests: 8,
     beds: 3,
     baths: 2,
     image: "/src/imports/Apple Mango/aerial.jpg",
@@ -76,7 +82,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 154,
     rating: 5.0,
     reviews: 88,
-    guests: 4,
+    guests: 9,
+    minGuests: 2,
+    maxGuests: 9,
     beds: 2,
     baths: 2,
     image: "/src/imports/diani pearl/Exterior+elevated+2.webp",
@@ -96,7 +104,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 62,
     rating: 4.92,
     reviews: 177,
-    guests: 6,
+    guests: 7,
+    minGuests: 1,
+    maxGuests: 7,
     beds: 3,
     baths: 2,
     image: "/src/imports/Enzi/e1.jpg",
@@ -116,7 +126,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 69,
     rating: 4.78,
     reviews: 302,
-    guests: 4,
+    guests: 12,
+    minGuests: 1,
+    maxGuests: 12,
     beds: 2,
     baths: 2,
     image: "/src/imports/coral beach/out.jpg",
@@ -136,7 +148,9 @@ export const PROPERTIES: Property[] = [
     priceUSD: 170,
     rating: 4.88,
     reviews: 95,
-    guests: 8,
+    guests: 12,
+    minGuests: 2,
+    maxGuests: 12,
     beds: 4,
     baths: 4,
     image: "/src/imports/flamboyant/aerial.webp",
@@ -157,6 +171,8 @@ export const PROPERTIES: Property[] = [
     rating: 4.99,
     reviews: 143,
     guests: 10,
+    minGuests: 3,
+    maxGuests: 10,
     beds: 5,
     baths: 5,
     image: "/src/imports/bahari dhow/frontview.JPG",

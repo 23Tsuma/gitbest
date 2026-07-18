@@ -1,0 +1,47 @@
+/* 3D spinning hero text effect (Your Perfect Diani Escape Awaits) */
+
+.diani-3dSpinWord{
+  display:inline-block;
+  position:relative;
+  transform-style:preserve-3d;
+  /* perspective lives on the element so Framer Motion can rotate in 3D reliably */
+  perspective:800px;
+  will-change:transform;
+  animation:none;
+}
+
+
+.diani-3dSpinWord--accent{
+  color:#f59e0b;
+  animation-duration:5.2s;
+}
+
+
+/* Creates layered depth + chrome-ish glow */
+.diani-3dSpinWord::before,
+.diani-3dSpinWord::after{
+  content:attr(data-text);
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  transform-origin:center;
+  pointer-events:none;
+  opacity:0.55;
+}
+
+/* We use the actual text in each span; for pseudo elements we rely on CSS variable injection.
+   Instead of duplicating DOM, we simply create the depth with multiple text-shadows. */
+
+.diani-3dSpinWord{
+  text-shadow:
+    0 1px 0 rgba(0,0,0,0.35),
+    0 2px 0 rgba(0,0,0,0.25),
+    0 3px 0 rgba(0,0,0,0.2),
+    0 10px 25px rgba(0,0,0,0.35);
+}
+
+/* NOTE: animation is driven by Framer Motion (motion). */
+
+
