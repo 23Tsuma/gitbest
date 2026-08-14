@@ -1,9 +1,20 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   X, Calendar, Users, User, Mail, Phone, MessageSquare,
   ChevronRight, CheckCircle, Sparkles, MapPin, ArrowLeft,
-  Clock, Shield, Star
+  Clock, Shield, Star, Loader2, RefreshCw, AlertTriangle, BadgeCheck
 } from "lucide-react";
+import { PROPERTIES, type Property } from "../data/properties";
+import {
+  checkPropertyAvailability,
+  GoogleAvailabilityResult,
+  formatKes,
+} from "../services/hotelAvailability";
+import {
+  sendPropertyBookingEmail,
+  buildPropertyMailtoFallback,
+  PropertyBookingPayload,
+} from "../services/bookingEmail";
 
 type BookingPayload = {
   propertyName?: string;
@@ -24,11 +35,22 @@ function getTodayStr() {
   return new Date().toISOString().split("T")[0];
 }
 
+function nightsBetween(checkIn: string, checkOut: string): number {
+  if (!checkIn || !checkOut) return 0;
+  const diff = (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000;
+  return diff > 0 ? Math.round(diff) : 0;
+}
+
+function formatDateShort(iso: string): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 /* =========================================================
    STEP INDICATOR
    ========================================================= */
-function StepIndicator({ step, total }: { step: number; total: number }) {
-  const labels = ["Your Stay", "Details", "Confirmed"];
+function StepIndicator({ step }: { step: number }) {
+  const labels = ["Your Stay", "Availability", "Details", "Confirmed"];
   return (
     <div className="flex items-center gap-0">
       {labels.map((label, i) => {
@@ -38,19 +60,19 @@ function StepIndicator({ step, total }: { step: number; total: number }) {
         return (
           <div key={label} className="flex items-center">
             <div className="flex flex-col items-center gap-1">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black transition-all duration-300 ${
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black transition-all duration-300 ${
                 done ? "bg-[#c9a84c] text-[#0B151F]" :
                 active ? "bg-[#0B151F] border-2 border-[#c9a84c] text-[#e5c158]" :
                 "bg-white/5 border border-white/15 text-stone-600"
               }`}>
                 {done ? <CheckCircle className="w-4 h-4" /> : num}
               </div>
-              <span className={`text-[9px] font-bold uppercase tracking-wider whitespace-nowrap ${
+              <span className={`text-[8px] font-bold uppercase tracking-wider whitespace-nowrap ${
                 active ? "text-[#e5c158]" : done ? "text-stone-400" : "text-stone-600"
               }`}>{label}</span>
             </div>
-            {i < total - 1 && (
-              <div className={`h-px w-12 sm:w-20 mx-2 mb-4 transition-all duration-500 ${done ? "bg-[#c9a84c]" : "bg-white/10"}`} />
+            {i < labels.length - 1 && (
+              <div className={`h-px w-10 sm:w-14 mx-1.5 mb-4 transition-all duration-500 ${done ? "bg-[#c9a84c]" : "bg-white/10"}`} />
             )}
           </div>
         );
@@ -178,7 +200,168 @@ function Step1({
 }
 
 /* =========================================================
-   STEP 2 — PERSONAL DETAILS
+   STEP 2 — AVAILABILITY CHECK
+   ========================================================= */
+function AvailabilityStep({
+  property,
+  stayData,
+  onBack,
+  onProceed,
+  onRetry,
+}: {
+  property: Property;
+  stayData: { checkIn: string; checkOut: string; adults: number; children: number; roomType: string };
+  onBack: () => void;
+  onProceed: (result: GoogleAvailabilityResult) => void;
+  onRetry: () => void;
+}) {
+  const [phase, setPhase] = useState<"checking" | "done">("checking");
+  const [result, setResult] = useState<GoogleAvailabilityResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const runId = useRef(0);
+
+  const run = useMemo(() => () => {
+    const id = ++runId.current;
+    setPhase("checking");
+    setError(null);
+    setResult(null);
+    checkPropertyAvailability({
+      property,
+      checkIn: stayData.checkIn,
+      checkOut: stayData.checkOut,
+      guests: stayData.adults + stayData.children,
+    })
+      .then((res) => {
+        if (runId.current !== id) return;
+        setResult(res);
+        setPhase("done");
+      })
+      .catch((e) => {
+        if (runId.current !== id) return;
+        setError(e instanceof Error ? e.message : "Availability check failed");
+        setPhase("done");
+      });
+  }, [property, stayData]);
+
+  useEffect(() => {
+    run();
+  }, [run]);
+
+  const nights = nightsBetween(stayData.checkIn, stayData.checkOut);
+
+  if (phase === "checking") {
+    return (
+      <div className="space-y-5 text-center py-10">
+        <div className="flex justify-center">
+          <div className="relative w-20 h-20">
+            <div className="absolute inset-0 rounded-full bg-[#c9a84c]/20 animate-ping" />
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#e5c158] flex items-center justify-center shadow-xl shadow-[#c9a84c]/30">
+              <Loader2 className="w-8 h-8 text-[#0B151F] animate-spin" />
+            </div>
+          </div>
+        </div>
+        <h3 className="text-xl font-black text-white">Checking Online Availability</h3>
+        <p className="text-stone-400 text-sm max-w-sm mx-auto">
+          Checking live availability for <span className="text-white font-semibold">{property.name}</span> · {nights} night{nights > 1 ? "s" : ""}
+        </p>
+        <div className="max-w-xs mx-auto bg-white/5 rounded-full h-2 overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-[#c9a84c] to-[#e5c158] rounded-full animate-pulse" style={{ width: "60%" }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-5">
+        <div className="text-center py-6">
+          <div className="w-16 h-16 mx-auto rounded-full bg-red-400/10 border border-red-400/20 flex items-center justify-center mb-4">
+            <AlertTriangle className="w-7 h-7 text-red-400" />
+          </div>
+          <h3 className="text-lg font-black text-white">Availability Check Failed</h3>
+          <p className="text-stone-400 text-sm mt-2">{error}</p>
+        </div>
+        <div className="flex gap-3">
+          <button type="button" onClick={onBack} className="flex items-center gap-1.5 border border-white/10 text-stone-400 hover:text-white hover:border-white/20 px-5 py-3.5 rounded-xl text-sm font-bold transition flex-shrink-0">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+          <button type="button" onClick={onRetry} className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#e5c158] text-[#0B151F] font-black py-3.5 rounded-xl text-sm tracking-wide transition-all hover:brightness-110">
+            <RefreshCw className="w-4 h-4" /> Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const available = result?.available ?? false;
+
+  return (
+    <div className="space-y-5">
+      <div className="text-center py-4">
+        {available ? (
+          <div className="w-16 h-16 mx-auto rounded-full bg-emerald-400/10 border border-emerald-400/20 flex items-center justify-center mb-3">
+            <BadgeCheck className="w-8 h-8 text-emerald-400" />
+          </div>
+        ) : (
+          <div className="w-16 h-16 mx-auto rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center mb-3">
+            <AlertTriangle className="w-7 h-7 text-amber-400" />
+          </div>
+        )}
+        <h3 className="text-xl font-black text-white">
+          {available ? "Available for your dates!" : "Not available at the moment"}
+        </h3>
+        <p className="text-stone-400 text-sm mt-1">{result?.message}</p>
+      </div>
+
+      {result && available && (
+        <div className="bg-white/4 border border-white/8 rounded-2xl p-4 space-y-2.5">
+          <div className="flex justify-between text-sm">
+            <span className="text-stone-500">Status</span>
+            <span className="font-semibold text-emerald-400">Available</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-stone-500">Units Left</span>
+            <span className="text-white font-semibold">{result.roomsLeft}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-stone-500">Price per Night</span>
+            <span className="text-[#e5c158] font-bold">{formatKes(result.pricePerNightKes)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-stone-500">Total ({result.nights} nights)</span>
+            <span className="text-[#e5c158] font-bold">{formatKes(result.totalPriceKes)}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-3">
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 border border-white/10 text-stone-400 hover:text-white hover:border-white/20 px-5 py-3.5 rounded-xl text-sm font-bold transition flex-shrink-0">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        {available ? (
+          <button
+            type="button"
+            onClick={() => result && onProceed(result)}
+            className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#e5c158] text-[#0B151F] font-black py-3.5 rounded-xl text-sm tracking-wide transition-all hover:brightness-110 hover:shadow-lg hover:shadow-[#c9a84c]/20"
+          >
+            <Sparkles className="w-4 h-4" /> Continue to Book
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="flex-1 flex items-center justify-center gap-2 border border-[#c9a84c]/40 text-[#e5c158] font-black py-3.5 rounded-xl text-sm tracking-wide transition-all hover:bg-[#c9a84c]/10"
+          >
+            <RefreshCw className="w-4 h-4" /> Check Again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   STEP 3 — PERSONAL DETAILS
    ========================================================= */
 function Step2({
   data,
@@ -432,11 +615,17 @@ export function BookingModal() {
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [reservationRef, setReservationRef] = useState("");
+  const [availability, setAvailability] = useState<GoogleAvailabilityResult | null>(null);
 
   const [stayData, setStayData] = useState({ checkIn: "", checkOut: "", adults: 2, children: 0, roomType: "" });
   const [personalData, setPersonalData] = useState({ fullName: "", email: "", phone: "", specialRequests: "" });
 
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  const selectedProperty = useMemo(
+    () => PROPERTIES.find((p) => p.name.toLowerCase() === property.name.toLowerCase()) ?? null,
+    [property.name]
+  );
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -446,6 +635,7 @@ export function BookingModal() {
       setStep(1);
       setSubmitting(false);
       setReservationRef("");
+      setAvailability(null);
       setStayData({ checkIn: "", checkOut: "", adults: 2, children: 0, roomType: detail.roomType ?? "" });
       setPersonalData({ fullName: "", email: "", phone: "", specialRequests: "" });
       setIsOpen(true);
@@ -461,7 +651,7 @@ export function BookingModal() {
   }, [isOpen]);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape" && step !== 3) handleClose(); };
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape" && step !== 4) handleClose(); };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [step]);
@@ -471,13 +661,43 @@ export function BookingModal() {
   const handleStayChange = (f: string, v: string | number) => setStayData((d) => ({ ...d, [f]: v }));
   const handlePersonalChange = (f: string, v: string) => setPersonalData((d) => ({ ...d, [f]: v }));
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (!selectedProperty || !availability) return;
     setSubmitting(true);
-    setTimeout(() => {
-      setReservationRef(generateRef());
-      setStep(3);
-      setSubmitting(false);
-    }, 1200);
+
+    const ref = generateRef();
+    const nights = availability.nights;
+    const payload: PropertyBookingPayload = {
+      reservationRef: ref,
+      reservationStatus: "Pending",
+      propertyName: selectedProperty.name,
+      propertyType: selectedProperty.type,
+      propertyId: String(selectedProperty.id),
+      checkIn: stayData.checkIn,
+      checkOut: stayData.checkOut,
+      nights,
+      guests: stayData.adults + stayData.children,
+      pricePerNightKes: availability.pricePerNightKes,
+      totalPriceKes: availability.totalPriceKes,
+      fullName: personalData.fullName.trim(),
+      email: personalData.email.trim(),
+      phone: personalData.phone.trim(),
+      specialRequests: personalData.specialRequests.trim(),
+    };
+
+    // Send the booking request to the booking desk email.
+    const result = await sendPropertyBookingEmail(payload);
+
+    if (!result.ok) {
+      // Fallback: open the user's mail client with the details pre-filled so the request is never lost.
+      const mailtoUrl = buildPropertyMailtoFallback(payload);
+      window.open(mailtoUrl, "_blank", "noopener,noreferrer");
+      console.warn("Email send failed, mailto fallback opened:", result.error);
+    }
+
+    setReservationRef(ref);
+    setStep(4);
+    setSubmitting(false);
   };
 
   if (!isOpen) return null;
@@ -488,7 +708,7 @@ export function BookingModal() {
       <div
         ref={overlayRef}
         className="absolute inset-0 bg-black/70 backdrop-blur-md"
-        onClick={() => step !== 3 && handleClose()}
+        onClick={() => step !== 4 && handleClose()}
       />
 
       {/* Modal */}
@@ -513,7 +733,7 @@ export function BookingModal() {
                   <p className="text-[#e5c158] text-xs font-semibold mt-0.5">{property.price}</p>
                 )}
               </div>
-              {step !== 3 && (
+              {step !== 4 && (
                 <button
                   onClick={handleClose}
                   className="flex-shrink-0 w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center transition border border-white/10 hover:border-white/20"
@@ -526,7 +746,7 @@ export function BookingModal() {
 
             {/* Step indicator */}
             <div className="mt-5 flex justify-center">
-              <StepIndicator step={step} total={3} />
+              <StepIndicator step={step} />
             </div>
           </div>
         </div>
@@ -543,16 +763,32 @@ export function BookingModal() {
               onNext={() => setStep(2)}
             />
           )}
-          {step === 2 && (
+          {step === 2 && selectedProperty && (
+            <AvailabilityStep
+              property={selectedProperty}
+              stayData={stayData}
+              onBack={() => setStep(1)}
+              onProceed={(result) => {
+                setAvailability(result);
+                setStep(3);
+              }}
+              onRetry={() => {
+                // Force re-render of the availability check.
+                setStep(1);
+                setTimeout(() => setStep(2), 50);
+              }}
+            />
+          )}
+          {step === 3 && (
             <Step2
               data={personalData}
               onChange={handlePersonalChange}
-              onBack={() => setStep(1)}
+              onBack={() => setStep(2)}
               onSubmit={handleSubmit}
               submitting={submitting}
             />
           )}
-          {step === 3 && (
+          {step === 4 && (
             <Step3
               reservationRef={reservationRef}
               propertyName={property.name}

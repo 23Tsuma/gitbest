@@ -1,308 +1,440 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Globe, ChevronDown, Bot, Send, MessageCircle, ChevronRight, Calendar } from "lucide-react";
+import { Menu, X, Globe, ChevronDown, Bot, Send, MessageCircle, ChevronRight, Calendar, Mic, MicOff, Sparkles, ShoppingBag, MapPin, Phone, HelpCircle, Star, Users } from "lucide-react";
 
 // --- DATA & ASSETS IMPORTS ---
 import logoImg from "../../imports/logo.jpeg";
-
 import { PROPERTIES, type Property } from "../data/properties";
+import { processQuery, RAGResponse } from "../services/ragPipeline";
+import { getOrCreateSession, getSession } from "../services/conversationMemory";
 
 // ==========================================
-// 1. CONFIGURATION & HEURISTICS (MumAI)
+// 1. CONFIGURATION
 // ==========================================
-const WELCOME_MESSAGE = `Hello 👋\nI'm Diani AI Concierge, your personal Diani Beach travel assistant.\nHow can I help you today?`;
+const WELCOME_MESSAGE = `👋 **Hello! I'm Diani AI Concierge.**
+
+I'm your personal Diani Beach travel assistant. I can help you with:
+
+🏡 **Find Accommodation** — Villas, cottages, apartments & hotels
+🌴 **Plan Your Trip** — Custom itineraries & activities
+🚗 **Arrange Transfers** — Airport, SGR, vehicle rentals
+🦁 **Book Safaris** — Tsavo, Shimba Hills, Maasai Mara
+🐬 **Plan Excursions** — Dhow trips, snorkeling, kitesurfing
+
+**Just ask me anything about Diani Beach!**`;
 
 const QUICK_PROMPTS = [
-  { label: "Find Accommodation", value: "Find accommodation for me" },
-  { label: "Plan My Trip", value: "Plan my trip" },
-  { label: "Family Vacation", value: "I need a family vacation" },
-  { label: "Honeymoon Escape", value: "I want a honeymoon escape" },
-];
-
-const navLinks = [
-  {
-    label: "Stay",
-    children: [
-      "Mum's Backpackers",
-      "Apple Mango Apartments",
-      "Diani Pearl Resort",
-      "Flamboyant Villa",
-      "Coral Beach Resort",
-      "Soul Breeze",
-      "Bahari Dhow",
-    ],
-  },
-  { label: "Nearby", children: null },
-  { label: "Map", children: null },
-  { label: "Gallery", children: null },
-  { label: "About Us", children: null },
+  { label: "Find Accommodation", value: "I need accommodation for 2 people, budget under KES 15,000" },
+  { label: "Plan My Trip", value: "Plan a 3 day trip to Diani" },
+  { label: "Family Vacation", value: "I need a family vacation for 6 people with a pool" },
+  { label: "Honeymoon Escape", value: "I want a honeymoon escape, luxury budget" },
+  { label: "Budget Stays", value: "What's the cheapest accommodation?" },
+  { label: "Things To Do", value: "What activities can I do in Diani?" },
 ];
 
 const LANGUAGES = [
-  { code: "EN", label: "English" },
-  { code: "FR", label: "Français" },
-  { code: "DE", label: "Deutsch" },
-  { code: "SW", label: "Kiswahili" },
+  { code: "EN", label: "English", flag: "🇬🇧" },
+  { code: "FR", label: "Français", flag: "🇫🇷" },
+  { code: "DE", label: "Deutsch", flag: "🇩🇪" },
+  { code: "SW", label: "Kiswahili", flag: "🇰🇪" },
 ];
 
-type ChatMessage = { role: "assistant" | "user"; content: string };
-type RecAction = {
-  label: string;
-  kind: "view_property" | "whatsapp" | "check_availability";
-  propertyId?: number;
-  propertyName?: string;
+type ChatMessage = {
+  role: "assistant" | "user";
+  content: string;
+  actions?: { label: string; kind: string; propertyId?: number; propertyName?: string }[];
 };
 
-function whatsappBookingUrl(text: string) {
-  return `https://wa.me/254700000000?text=${encodeURIComponent(text)}`;
-}
-
-function detectIntent(message: string) {
-  const m = message.toLowerCase();
-  return {
-    isFamily: m.includes("famil") || m.includes("kids") || m.includes("children"),
-    isHoneymoon: m.includes("honeymoon") || m.includes("romantic") || m.includes("coupl"),
-    isBudget: m.includes("budget") || m.includes("cheap") || m.includes("dorm") || m.includes("backpacker"),
-    isGroup: m.includes("group") || m.includes("villa") || m.includes("10") || m.includes("8"),
-    isThings: m.includes("what") || m.includes("things") || m.includes("do") || m.includes("activities"),
-    wantsAccommodation: m.includes("accom") || m.includes("stay") || m.includes("property") || m.includes("resort")
-  };
-}
-
-function pickRecommendations(message: string) {
-  const { isFamily, isHoneymoon, isBudget, isGroup, isThings, wantsAccommodation } = detectIntent(message);
-  let recPool: Property[] = PROPERTIES;
-
-  if (isHoneymoon) {
-    recPool = PROPERTIES.filter((p) => (p.badge ?? "").toLowerCase().includes("honeymoon") || p.tags.some((t) => t.toLowerCase().includes("couples") || t.toLowerCase().includes("ocean view")));
-  } else if (isFamily) {
-    recPool = PROPERTIES.filter((p) => p.guests >= 6 || p.tags.some((t) => t.toLowerCase().includes("kids") || t.toLowerCase().includes("garden")));
-  } else if (isBudget) {
-    recPool = [...PROPERTIES].sort((a, b) => a.price - b.price);
-  } else if (isGroup) {
-    recPool = PROPERTIES.filter((p) => p.guests >= 6);
-  }
-
-  if (isThings && !wantsAccommodation) {
-    const top = [...PROPERTIES].sort((a, b) => b.rating - a.rating).slice(0, 3);
-    return {
-      intro: "Nice! While I help with your itinerary, here are great stays to match your pace:",
-      recs: top,
-      actions: top.map((p) => ({ label: `View ${p.name}`, kind: "view_property" as const, propertyId: p.id, propertyName: p.name })),
-      fallback: false
-    };
-  }
-
-  const sorted = [...recPool].sort((a, b) => isBudget ? a.price - b.price : b.rating - a.rating);
-  const recs = sorted.slice(0, 3);
-
-  return {
-    intro: isHoneymoon ? "For your honeymoon escape, here are my top picks:" : isFamily ? "For a family vacation, here are the best matches:" : "Based on your request, I recommend:",
-    recs,
-    actions: recs.flatMap((p) => [
-      { label: `View ${p.name}`, kind: "view_property" as const, propertyId: p.id, propertyName: p.name },
-      { label: "Check Availability", kind: "check_availability" as const, propertyId: p.id, propertyName: p.name }
-    ]),
-    fallback: false
-  };
-}
-
 // ==========================================
-// 2. FANCY NAVBAR COMPONENT
+// 2. FLOATING WIDGET COMPONENT
 // ==========================================
-export function Navbar() {
+export function DianiAIConciergeWidget() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { role: "assistant", content: WELCOME_MESSAGE },
+  ]);
+  const [input, setInput] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const [sessionId, setSessionId] = useState<string>("");
+  const [isListening, setIsListening] = useState(false);
+  const [showQuickPrompts, setShowQuickPrompts] = useState(true);
+  const [showLangMenu, setShowLangMenu] = useState(false);
   const [currentLang, setCurrentLang] = useState("EN");
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
 
-  const isHomePage = location.pathname === "/";
-
-  const activeNavLabel = useMemo(() => {
-    const p = location.pathname;
-    if (p === "/" || p === "/stay") return "Stay";
-    if (p === "/nearby") return "Nearby";
-    if (p === "/map") return "Map";
-    if (p === "/gallery") return "Gallery";
-    if (p === "/about-us") return "About Us";
-    return "";
-  }, [location.pathname]);
-
+  // Initialize session on first open
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+    if (open && !sessionId) {
+      const session = getOrCreateSession();
+      setSessionId(session.sessionId);
+    }
+  }, [open, sessionId]);
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    }
+  }, [messages, isTyping, open]);
+
+  // Voice recognition setup
+  useEffect(() => {
+    if (typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = currentLang === "SW" ? "sw-KE" : currentLang === "DE" ? "de-DE" : currentLang === "FR" ? "fr-FR" : "en-US";
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(transcript);
+        setIsListening(false);
+        // Auto-send after voice input
+        setTimeout(() => send(transcript), 200);
+      };
+      recognitionRef.current.onerror = () => setIsListening(false);
+      recognitionRef.current.onend = () => setIsListening(false);
+    }
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.abort(); } catch {}
+      }
+    };
+  }, [currentLang]);
+
+  const toggleListening = useCallback(() => {
+    if (isListening) {
+      if (recognitionRef.current) recognitionRef.current.abort();
+      setIsListening(false);
+      return;
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.lang = currentLang === "SW" ? "sw-KE" : currentLang === "DE" ? "de-DE" : currentLang === "FR" ? "fr-FR" : "en-US";
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch {
+        setIsListening(false);
+      }
+    }
+  }, [isListening, currentLang]);
+
+  const send = useCallback((text: string) => {
+    const userMsg = (text || input).trim();
+    if (!userMsg) return;
+    setInput("");
+    setShowQuickPrompts(false);
+    setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
+    setIsTyping(true);
+
+    // Simulate processing delay
+    setTimeout(() => {
+      try {
+        const response = processQuery(userMsg, sessionId);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: response.text,
+            actions: response.actions,
+          },
+        ]);
+        // Update session id
+        if (response.sessionId && response.sessionId !== sessionId) {
+          setSessionId(response.sessionId);
+        }
+      } catch (e) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: "I apologize, but I encountered an error. Please try again or contact us on WhatsApp at +254 792 850 349.",
+          },
+        ]);
+      }
+      setIsTyping(false);
+    }, 800 + Math.random() * 400);
+  }, [input, sessionId]);
+
+  const handleAction = useCallback((action: { label: string; kind: string; propertyId?: number; propertyName?: string }) => {
+    if (action.kind === "view_property" && action.propertyId) {
+      navigate(`/property/${action.propertyId}`);
+      setOpen(false);
+    } else if (action.kind === "view_property" && action.propertyName === "All") {
+      navigate("/stay");
+      setOpen(false);
+    } else if (action.kind === "view_property" && action.propertyName === "Nearby") {
+      navigate("/nearby");
+      setOpen(false);
+    } else if (action.kind === "view_property" && action.propertyName === "Map") {
+      navigate("/map");
+      setOpen(false);
+    } else if (action.kind === "whatsapp" || action.label?.includes("WhatsApp") || action.label?.includes("whatsapp")) {
+      window.open(`https://wa.me/254792850349?text=${encodeURIComponent("Hi Diani Concierge! I need assistance with my booking.")}`, "_blank");
+    } else if (action.kind === "check_availability") {
+      if (action.propertyId) {
+        const prop = PROPERTIES.find(p => p.id === action.propertyId);
+        if (prop) {
+          window.dispatchEvent(new CustomEvent("openBookingModal", {
+            detail: {
+              propertyName: prop.name,
+              roomType: prop.type,
+              price: `KES ${prop.price.toLocaleString()} / night`,
+            },
+          }));
+        }
+      } else {
+        window.open(`https://wa.me/254792850349?text=${encodeURIComponent("Hi! I'd like to check availability.")}`, "_blank");
+      }
+    }
+  }, [navigate]);
+
+  const handleQuickPrompt = useCallback((value: string) => {
+    send(value);
+  }, [send]);
+
+  const handleLanguageChange = useCallback((code: string) => {
+    setCurrentLang(code);
+    setShowLangMenu(false);
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: code === "EN" 
+          ? `Language changed to English. How can I help you?`
+          : code === "FR"
+            ? `Langue changée en français. Comment puis-je vous aider ?`
+            : code === "DE"
+              ? `Sprache auf Deutsch geändert. Wie kann ich Ihnen helfen?`
+              : code === "SW"
+                ? `Lugha imebadilishwa hadi Kiswahili. Nikusaidieje?`
+                : `Language changed. How can I help you?`,
+      },
+    ]);
   }, []);
 
-  const goto = (path: string) => {
-    navigate(path);
-    setMenuOpen(false);
-    setOpenDropdown(null);
-  };
-
-  const navbarBgClass = isHomePage
-    ? scrolled ? "bg-[#0B151F]/90 backdrop-blur-md border-b border-white/10 shadow-2xl h-20" : "bg-transparent h-24"
-    : "bg-[#0B151F]/95 backdrop-blur-md border-b border-white/10 shadow-2xl h-20";
+  const isHomePage = useMemo(() => window.location.pathname === "/", []);
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out ${navbarBgClass}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-full">
-        {/* Logo Brand */}
-        <button onClick={() => goto("/")} className="flex items-center gap-3 group relative focus:outline-none">
-          <div className="relative">
-            <div className="absolute inset-0 bg-[#c9a84c] rounded-full blur-sm opacity-0 group-hover:opacity-40 transition-opacity duration-300" />
-            <img src={logoImg} alt="Mum's Backpackers" className="h-14 w-14 rounded-full object-cover border-2 border-[#c9a84c] transform group-hover:scale-105 transition-transform duration-300 relative z-10" />
+    <div className="fixed bottom-6 right-6 z-[9999]">
+      {!open ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="group flex items-center gap-3 bg-[#0B151F] border border-[#c9a84c]/30 hover:border-[#c9a84c]/60 text-white px-4 py-3 rounded-full shadow-2xl transition-all hover:shadow-[#c9a84c]/10 hover:shadow-lg"
+        >
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#e5c158] flex items-center justify-center shadow-md relative">
+            <Bot className="w-5 h-5 text-[#0B151F]" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 border-2 border-[#0B151F] rounded-full"></span>
           </div>
           <div className="text-left hidden sm:block">
-            <div className="text-white tracking-wide transition-colors group-hover:text-[#c9a84c] font-extrabold text-xl leading-none">
-              Mum's <span className="text-[#c9a84c] group-hover:text-white transition-colors">Backpackers</span>
-            </div>
-            <div className="text-white/50 tracking-[0.25em] uppercase font-medium mt-0.5 text-[10px] font-mono">Diani Beach, Kenya</div>
+            <div className="text-[11px] font-bold text-white leading-none">Diani Concierge</div>
+            <div className="text-[9px] text-stone-500 mt-0.5">AI Travel Assistant</div>
           </div>
         </button>
-
-        {/* Desktop Tabs */}
-        <div className="hidden lg:flex items-center gap-1">
-          {navLinks.map((link) =>
-            link.children ? (
-              <div key={link.label} className="relative py-2" onMouseEnter={() => { if (timeoutRef.current) clearTimeout(timeoutRef.current); setOpenDropdown(link.label); }} onMouseLeave={() => { timeoutRef.current = setTimeout(() => setOpenDropdown(null), 180); }}>
-                <button className={`flex items-center gap-1.5 px-4 py-2 rounded-full font-medium text-sm transition-all ${activeNavLabel === link.label ? "text-[#c9a84c]" : "text-white/80 hover:text-white"}`}>
-                  <span className="relative z-10">{link.label}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openDropdown === link.label ? "rotate-180 text-[#c9a84c]" : "opacity-70"}`} />
-                  {activeNavLabel === link.label && <span className="absolute inset-0 bg-white/5 rounded-full border border-white/10" />}
+      ) : (
+        <div className="w-[380px] max-w-[95vw] bg-white rounded-2xl shadow-2xl border border-black/10 overflow-hidden flex flex-col" style={{ maxHeight: "calc(100vh - 120px)" }}>
+          {/* HEADER */}
+          <div className="bg-[#0B151F] text-white px-4 py-3 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-[#c9a84c] flex items-center justify-center text-[#0B151F] font-bold">
+                <Bot className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm leading-tight">Diani AI Concierge</div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                  <span className="text-[10px] text-white/60">Online · Ask anything about Diani</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {/* Language selector */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowLangMenu(!showLangMenu)}
+                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[10px] font-bold transition"
+                >
+                  {currentLang}
                 </button>
-                {openDropdown === link.label && (
-                  <div className="absolute top-full left-0 mt-2 bg-[#0B151F]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl py-2 min-w-[240px]">
-                    {link.children.map((child) => (
-                      <button key={child} onClick={() => goto("/stay")} className="block w-full text-left px-5 py-2.5 text-white/70 hover:text-[#c9a84c] hover:bg-white/5 text-sm font-medium border-l-2 border-transparent hover:border-[#c9a84c] transition-all">
-                        {child}
+                {showLangMenu && (
+                  <div className="absolute top-full right-0 mt-1 bg-[#0B151F] border border-white/10 rounded-xl p-1 shadow-xl min-w-[130px] z-50">
+                    {LANGUAGES.map((l) => (
+                      <button
+                        key={l.code}
+                        onClick={() => handleLanguageChange(l.code)}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center gap-2 transition ${
+                          currentLang === l.code ? "bg-[#c9a84c]/20 text-[#c9a84c]" : "text-white/70 hover:bg-white/5"
+                        }`}
+                      >
+                        <span>{l.flag}</span>
+                        <span>{l.label}</span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-            ) : (
-              <button key={link.label} onClick={() => goto(`/${link.label.toLowerCase().replace(" ", "-")}`)} className={`px-4 py-2 rounded-full font-medium text-sm transition-all relative ${activeNavLabel === link.label ? "text-[#c9a84c]" : "text-white/80 hover:text-white"}`}>
-                <span className="relative z-10">{link.label}</span>
-                {activeNavLabel === link.label && <span className="absolute inset-0 bg-white/5 rounded-full border border-white/10" />}
+              <button onClick={() => setOpen(false)} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <X className="w-3.5 h-3.5 text-white/70" />
               </button>
-            )
-          )}
-        </div>
-
-        {/* Action CTAs */}
-        <div className="hidden lg:flex items-center gap-4">
-          <button onClick={() => setLangMenuOpen(!langMenuOpen)} className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm px-3 py-2 rounded-full border border-white/10 bg-white/5">
-            <Globe className="w-4 h-4 text-[#c9a84c]" />
-            <span className="font-semibold text-xs">{currentLang}</span>
-          </button>
-          <a href={whatsappBookingUrl("Hi Mum's Backpackers!")} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-[#25D366]/30 bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase transition-all">
-            WhatsApp
-          </a>
-          <button onClick={() => goto("/stay")} className="bg-gradient-to-r from-[#c9a84c] to-[#e5c158] text-[#0B151F] px-6 py-2 rounded-full text-xs uppercase tracking-widest font-bold shadow-lg transition-transform hover:scale-102">
-            Book Now
-          </button>
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-// ==========================================
-// 3. IN-CONTAINER MUMAI WIDGET COMPONENT
-// ==========================================
-export function DianiAIConciergeWidget() {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([{ role: "assistant", content: WELCOME_MESSAGE }]);
-  const [input, setInput] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => { if (open) bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, isTyping, open]);
-
-  const send = (text: string) => {
-    const userMsg = (text || input).trim();
-    if (!userMsg) return;
-    setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
-    setIsTyping(true);
-
-    setTimeout(() => {
-      const { intro, recs, actions } = pickRecommendations(userMsg);
-      const bullets = recs.map((p) => `• ${p.name}\n  — ${p.price.toLocaleString()} KES/night`).join("\n");
-      const content = `${intro}\n${bullets}\n\n[ACTIONS]` + JSON.stringify(actions);
-      setMessages((prev) => [...prev, { role: "assistant", content }]);
-      setIsTyping(false);
-    }, 800);
-  };
-
-  const parseAssistantActions = (content: string) => {
-    const marker = "\n\n[ACTIONS]";
-    const idx = content.indexOf(marker);
-    if (idx === -1) return { text: content, actions: [] };
-    try { return { text: content.slice(0, idx), actions: JSON.parse(content.slice(idx + marker.length)) as RecAction[] }; }
-    catch { return { text: content, actions: [] }; }
-  };
-
-  return (
-    /* Absolute position locking inside the safe container element boundary layout frames natively */
-    <div className="fixed bottom-6 right-6 z-50">
-
-      {!open ? (
-        <button onClick={() => setOpen(true)} className="group flex items-center gap-3 bg-[#0B151F] border border-[#c9a84c]/30 hover:border-[#c9a84c]/60 text-white px-4 py-3 rounded-full shadow-2xl transition-all hover:shadow-[#c9a84c]/10 hover:shadow-lg">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#c9a84c] to-[#e5c158] flex items-center justify-center shadow-md">
-            <Bot className="w-4 h-4 text-[#0B151F]" />
-          </div>
-          <div className="text-left">
-            <div className="text-[11px] font-bold text-white leading-none">Diani Concierge</div>
-            <div className="text-[9px] text-stone-500 mt-0.5">Ask me anything</div>
-          </div>
-          <div className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
-        </button>
-      ) : (
-        <div className="w-[350px] max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-black/5 overflow-hidden">
-          <div className="bg-[#0B151F] text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#c9a84c] flex items-center justify-center text-[#0B151F] font-bold">
-                <Bot className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-sm">Diani AI Concierge</div>
-                <div className="text-[10px] text-white/60">Travel assistant</div>
-              </div>
             </div>
-            <button onClick={() => setOpen(false)}>
-              <X className="w-4 h-4 text-white/70 hover:text-white" />
-            </button>
-          </div>
-          
-          <div className="p-4 h-[260px] overflow-y-auto bg-[#fdf8f0] space-y-3">
-            {messages.map((m, i) => {
-              const parsed = parseAssistantActions(m.content);
-              return (
-                <div key={i} className={`flex gap-2 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs shrink-0 ${m.role === "assistant" ? "bg-[#c9a84c]" : "bg-[#0B151F]"}`} />
-                  <div className={`p-3 rounded-xl text-xs max-w-[85%] whitespace-pre-line ${m.role === "assistant" ? "bg-white border" : "bg-[#0B151F] text-white"}`}>
-                    {parsed.text}
-                    {parsed.actions.map((a, idx) => (
-                      <button key={idx} onClick={() => { if(a.kind === "view_property") navigate(`/property/${a.propertyId}`); else window.open(whatsappBookingUrl(a.label), "_blank"); }} className="block w-full mt-2 text-left p-2 bg-[#0B151F] text-white rounded text-[11px] font-semibold">
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
           </div>
 
-          <div className="p-3 bg-white border-t flex gap-2">
-            <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(input)} placeholder="Ask your concierge..." className="flex-1 border text-xs px-3 py-2 rounded-xl bg-[#fdf8f0] text-gray-900 placeholder-gray-400 outline-none" />
-            <button onClick={() => send(input)} className="bg-[#c9a84c] px-4 py-2 rounded-xl text-xs font-bold"><Send className="w-3.5 h-3.5"/></button>
+          {/* MESSAGES */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#fdf8f0]" style={{ minHeight: "200px", maxHeight: "400px" }}>
+            {messages.map((m, i) => (
+              <div key={i} className={`flex gap-2 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs shrink-0 ${
+                  m.role === "assistant" ? "bg-[#c9a84c] text-[#0B151F]" : "bg-[#0B151F] text-white"
+                }`}>
+                  {m.role === "assistant" ? <Bot className="w-4 h-4" /> : <Users className="w-4 h-4" />}
+                </div>
+                <div className={`max-w-[88%] space-y-2 ${
+                  m.role === "user" ? "items-end" : ""
+                }`}>
+                  <div className={`p-3 rounded-xl text-xs leading-relaxed whitespace-pre-line ${
+                    m.role === "assistant"
+                      ? "bg-white border border-stone-200 text-stone-800 rounded-tl-none shadow-sm"
+                      : "bg-[#0B151F] text-white rounded-tr-none"
+                  }`}>
+                    {/* Render markdown-like bold text */}
+                    {m.content.split(/(\*\*[^*]+\*\*)/g).map((part, idx) => {
+                      if (part.startsWith("**") && part.endsWith("**")) {
+                        return <strong key={idx} className="font-bold text-[#c9a84c]">{part.slice(2, -2)}</strong>;
+                      }
+                      // Render bullet points
+                      const lines = part.split("\n");
+                      return lines.map((line, li) => {
+                        if (line.trim().startsWith("•") || line.trim().startsWith("-")) {
+                          return <div key={`${idx}-${li}`} className="pl-2 text-stone-600">• {line.trim().slice(1).trim()}</div>;
+                        }
+                        return <span key={`${idx}-${li}`}>{line}{li < lines.length - 1 ? <br /> : ""}</span>;
+                      });
+                    })}
+                  </div>
+
+                  {/* Action buttons */}
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.actions.map((a, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleAction(a)}
+                          className={`text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all ${
+                            a.kind === "whatsapp"
+                              ? "bg-green-500 text-white hover:bg-green-600"
+                              : a.kind === "check_availability"
+                                ? "bg-blue-500 text-white hover:bg-blue-600"
+                                : "bg-[#c9a84c] text-[#0B151F] hover:bg-[#d4b356]"
+                          }`}
+                        >
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Typing indicator */}
+            {isTyping && (
+              <div className="flex gap-2">
+                <div className="w-7 h-7 rounded-full bg-[#c9a84c] flex items-center justify-center shrink-0">
+                  <Bot className="w-4 h-4 text-[#0B151F]" />
+                </div>
+                <div className="bg-white border border-stone-200 px-4 py-3 rounded-xl rounded-tl-none shadow-sm flex gap-1 items-center">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="w-2 h-2 rounded-full bg-[#c9a84c] animate-bounce"
+                      style={{ animationDelay: `${i * 0.15}s` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Quick prompts (shown at start) */}
+            {showQuickPrompts && messages.length <= 2 && (
+              <div className="mt-3">
+                <p className="text-[10px] text-stone-400 font-semibold uppercase tracking-wider mb-2">Quick Questions</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_PROMPTS.map((qp) => (
+                    <button
+                      key={qp.value}
+                      onClick={() => handleQuickPrompt(qp.value)}
+                      className="text-[10px] bg-white border border-stone-200 hover:border-[#c9a84c] hover:bg-[#c9a84c]/5 text-stone-600 px-2.5 py-1.5 rounded-lg transition-all"
+                    >
+                      {qp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div ref={bottomRef} />
+          </div>
+
+          {/* INPUT AREA */}
+          <div className="p-3 bg-white border-t border-stone-100 shrink-0">
+            <div className="flex gap-2">
+              {/* Voice input button */}
+              <button
+                onClick={toggleListening}
+                className={`w-9 h-9 rounded-xl flex items-center justify-center transition shrink-0 ${
+                  isListening
+                    ? "bg-red-500 text-white animate-pulse"
+                    : "bg-stone-100 text-stone-500 hover:bg-stone-200"
+                }`}
+                title={isListening ? "Stop listening" : "Voice input"}
+              >
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
+                placeholder={currentLang === "FR" ? "Posez votre question..." : currentLang === "DE" ? "Stellen Sie Ihre Frage..." : currentLang === "SW" ? "Uliza swali lako..." : "Ask me anything about Diani..."}
+                className="flex-1 border border-stone-200 text-xs px-3 py-2.5 rounded-xl bg-[#fdf8f0] text-stone-800 placeholder-stone-400 outline-none focus:border-[#c9a84c] focus:ring-1 focus:ring-[#c9a84c]/20 transition-all"
+              />
+              <button
+                onClick={() => send(input)}
+                disabled={!input.trim() || isTyping}
+                className="bg-[#c9a84c] hover:bg-[#b8963e] disabled:opacity-40 disabled:cursor-not-allowed text-[#0B151F] w-9 h-9 rounded-xl flex items-center justify-center transition shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Bottom hints */}
+            <div className="flex items-center justify-between mt-1.5 px-1">
+              <span className="text-[8px] text-stone-400">
+                Powered by Diani Knowledge Base
+              </span>
+              <button
+                onClick={() => {
+                  setMessages([{ role: "assistant", content: WELCOME_MESSAGE }]);
+                  setShowQuickPrompts(true);
+                  const session = getOrCreateSession();
+                  setSessionId(session.sessionId);
+                }}
+                className="text-[8px] text-[#c9a84c] font-semibold hover:underline"
+              >
+                Reset Chat
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -311,42 +443,6 @@ export function DianiAIConciergeWidget() {
 }
 
 // ==========================================
-// 4. MAIN APP CONTAINER ENTRY WITH HERO
+// 3. EXPORTED ALIAS
 // ==========================================
-export default function App() {
-  return (
-    <div className="min-h-screen bg-[#0B151F] text-white antialiased">
-      <Navbar />
-
-      {/* Hero Outer Wrapper Frame - LOCKED RELATIVE TO CONTAIN ABSOLUTE MUMAI OVERLAY */}
-      <header className="relative w-full h-[85vh] sm:h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#0B151F]/10 to-[#0B151F]">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80" 
-            alt="Diani Beach Premium View" 
-            className="w-full h-full object-cover opacity-45"
-          />
-        </div>
-
-        {/* Content Layout Boundary Area */}
-        <div className="relative z-20 text-center max-w-4xl px-4 mt-12">
-          <span className="text-[#c9a84c] font-mono tracking-[0.3em] uppercase text-xs sm:text-sm block mb-3 animate-pulse">
-            Welcome to Paradise
-          </span>
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white tracking-tight mb-6 leading-[1.1]">
-            Experience Luxury Stay at <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#c9a84c] via-[#f3dfa2] to-[#c9a84c]">
-              Mum's Backpackers
-            </span>
-          </h1>
-          <p className="text-white/70 max-w-xl mx-auto text-sm sm:text-lg mb-8 font-light leading-relaxed">
-            Discover breathtaking boutique options, dynamic local coastal tours, and customized stay arrangements along beautiful Diani Beach, Kenya.
-          </p>
-        </div>
-
-        {/* LOCKED NEATLY INSIDE THE HERO LAYOUT WITH VERTICAL POSITION BRIDGE ACCENTS */}
-        <DianiAIConciergeWidget />
-      </header>
-    </div>
-  );
-}
+export { DianiAIConciergeWidget as AskDianiFloatingWidget };

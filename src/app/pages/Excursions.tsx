@@ -14,15 +14,41 @@ import {
   CheckCircle,
   MapPin,
 } from "lucide-react";
+import { sendServiceEmail, buildServiceMailtoFallback } from "../services/formEmail";
 import forest2 from "../../imports/forest2.jpg";
+import excur from "../../imports/excur.jpg";
 
 export default function Excursions() {
   const { t } = useTranslation();
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const fields: Record<string, string> = {};
+
+    formData.forEach((value, key) => {
+      fields[key] = String(value).trim();
+    });
+
+    const subject = "Excursions Service Request";
+    const result = await sendServiceEmail({ subject, fields });
+
+    if (!result.ok) {
+      const mailtoUrl = buildServiceMailtoFallback({ subject, fields });
+      window.open(mailtoUrl, "_blank", "noopener,noreferrer");
+      setSubmitError(result.error || "Could not send email; opened your mail client instead.");
+    }
+
+    setSubmitting(false);
     setFormSubmitted(true);
+    form.reset();
     setTimeout(() => setFormSubmitted(false), 4000);
   };
 
@@ -74,7 +100,7 @@ export default function Excursions() {
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* LEFT SIDE: DETAILS & PHOTO GALLERY */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-6 space-y-6">
               <div className="relative bg-slate-900/30 border border-white/[0.06] rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl overflow-hidden">
                 <div className="absolute inset-0 pointer-events-none">
                   <div className="h-full w-full opacity-70 bg-gradient-to-b from-amber-400/10 via-transparent to-transparent" />
@@ -82,11 +108,11 @@ export default function Excursions() {
 
                 <div className="relative">
                   {/* COHESIVE COASTAL WATER IMAGE */}
-                  <div className="w-full h-48 sm:h-60 rounded-xl overflow-hidden mb-6 relative">
-                    <img
-                      src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80"
+<div className="w-full max-w-lg mx-auto rounded-xl overflow-hidden mb-6 relative">
+<img
+                      src={excur}
                       alt="Diani Ocean Marine Day Trips"
-                      className="w-full h-full object-cover"
+                      className="w-full h-auto object-contain"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 to-transparent" />
                     <span className="absolute bottom-3 left-3 bg-white/10 backdrop-blur-md border border-white/20 text-white text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-md flex items-center gap-1.5">
@@ -161,6 +187,7 @@ export default function Excursions() {
                   </div>
                 ) : (
                   <form onSubmit={handleFormSubmit} className="space-y-4">
+                    <input type="hidden" name="serviceType" value="Excursions Request" />
                     <div className="mb-5">
                       <span className="text-[9px] uppercase tracking-[0.2em] text-emerald-400 font-bold block mb-0.5">
                         Activities Desk
@@ -171,6 +198,7 @@ export default function Excursions() {
                     <div className="space-y-1">
                       <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Lead Guest Name</label>
                       <input
+                        name="leadGuestName"
                         required
                         type="text"
                         placeholder="John Doe"
@@ -181,7 +209,7 @@ export default function Excursions() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Excursion Style</label>
-                        <select className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
+                        <select name="excursionStyle" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
                           <option value="wasini" className="bg-slate-950">
                             Wasini Marine Dhow Safari
                           </option>
@@ -199,6 +227,7 @@ export default function Excursions() {
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Preferred Date</label>
                         <input
+                          name="preferredDate"
                           required
                           type="date"
                           className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs [color-scheme:dark] focus:outline-none focus:border-amber-500/40"
@@ -212,6 +241,7 @@ export default function Excursions() {
                           <Users size={10} /> Participants
                         </label>
                         <input
+                          name="participants"
                           required
                           type="number"
                           min={1}
@@ -223,7 +253,7 @@ export default function Excursions() {
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                           <Calendar size={10} /> Time Slot
                         </label>
-                        <select className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
+                        <select name="timeSlot" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
                           <option value="morning" className="bg-slate-950">
                             Morning Departure (08:00 AM)
                           </option>
@@ -240,6 +270,7 @@ export default function Excursions() {
                     <div className="space-y-1">
                       <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Current Diani Stay / Villa</label>
                       <input
+                        name="stayLocation"
                         required
                         type="text"
                         placeholder="e.g. Diani Pearl Resort"
@@ -247,13 +278,16 @@ export default function Excursions() {
                       />
                     </div>
 
+                    {submitError ? (
+                      <p className="text-sm text-rose-300">{submitError}</p>
+                    ) : null}
                     <button
                       type="submit"
-                      disabled={formSubmitted}
-                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] mt-2"
+                      disabled={submitting}
+                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] mt-2 disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                       <Send size={12} className="stroke-[2.5]" />
-                      Coordinate My Excursion
+                      {submitting ? "Sending..." : "Coordinate My Excursion"}
                     </button>
                   </form>
                 )}

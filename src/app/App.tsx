@@ -18,11 +18,11 @@ import { DianiAIConciergeWidget as AskDianiFloatingWidget } from "./components/A
 const FeaturedProperties = React.lazy(() => import("./components/FeaturedProperties").then(m => ({ default: m.FeaturedProperties })));
 const DianiMap = React.lazy(() => import("./components/DianiMap").then(m => ({ default: m.DianiMap })));
 const InstagramFeed = React.lazy(() => import("./components/InstagramFeed").then(m => ({ default: m.InstagramFeed })));
-const NearbyAttractions = React.lazy(() => import("./components/NearbyAttractions").then((m: any) => ({ default: m.default || m }))); 
+const NearbyAttractions = React.lazy(() => import("./components/NearbyAttractions").then((m: any) => ({ default: m.default || m })));
+const AdminInbox = React.lazy(() => import("./pages/AdminInbox").then(m => ({ default: m.default })));
 
 /* ---------------- PAGES ---------------- */
 const PropertyDetails = React.lazy(() => import("./pages/PropertyDetails").then(m => ({ default: m.default })));
-const AboutUs = React.lazy(() => import("./pages/AboutUs").then(m => ({ default: m.default })));
 const Privacy = React.lazy(() => import("./pages/Privacy").then(m => ({ default: m.default })));
 const Terms = React.lazy(() => import("./pages/Terms").then(m => ({ default: m.default })));
 const Cookies = React.lazy(() => import("./pages/Cookies").then(m => ({ default: m.default })));
@@ -30,9 +30,14 @@ const AirportTransfers = React.lazy(() => import("./pages/AirportTransfers").the
 const SGRTransfers = React.lazy(() => import("./pages/SGRTransfers").then(m => ({ default: m.default })));
 const Safaris = React.lazy(() => import("./pages/Safaris").then(m => ({ default: m.default })));
 const Excursions = React.lazy(() => import("./pages/Excursions").then(m => ({ default: m.default })));
+const Hotels = React.lazy(() => import("./pages/Hotels").then(m => ({ default: m.default })));
+const VehicleRentals = React.lazy(() => import("./pages/VehicleRentals").then(m => ({ default: m.default })));
+const AboutUs = React.lazy(() => import("./pages/AboutUs").then(m => ({ default: m.default })));
 
 /* ---------------- ICONS ---------------- */
-import { Users, ChevronDown, Plus, Minus, Home, ArrowRight, Star, Mail, Phone, MapPin, Send } from "lucide-react";
+
+import { Users, ChevronDown, Plus, Minus, Home, Building2, ArrowRight, Star, Mail, Phone, MapPin, Send } from "lucide-react";
+
 
 import bch3 from "../imports/bch3.png";
 
@@ -214,6 +219,18 @@ function CarouselCard({
   );
 }
 
+/* ---------------- STAY OPTIONS DATA ---------------- */
+const STAY_OPTIONS = [
+  { label: "All Stays", value: "all", type: "all" as const },
+  // Holiday Homes section
+  { label: "Budget Homes", value: "budget", type: "holiday_home" as const },
+  { label: "Mid Range Homes", value: "mid", type: "holiday_home" as const },
+  { label: "Luxury Homes", value: "luxury", type: "holiday_home" as const },
+  { label: "Beachfront", value: "beachfront", type: "holiday_home" as const },
+  // Hotels section
+  { label: "Hotels", value: "hotels", type: "hotel" as const },
+];
+
 /* ---------------- HOME PAGE ---------------- */
 function HomePage() {
   const navigate = useNavigate();
@@ -266,34 +283,48 @@ function HomePage() {
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
 
-  const [propertyType, setPropertyType] = useState("all");
+  const [stayType, setStayType] = useState(STAY_OPTIONS[0]);
   const [guestCount, setGuestCount] = useState(2);
   const [searchFilters, setSearchFilters] = useState({ type: "all", guests: 2 });
 
-  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [showGuestDropdown, setShowGuestDropdown] = useState(false);
 
   const [formSubmitted, setFormSubmitted] = useState(false);
 
-  const typeDropdownRef = useRef<HTMLDivElement>(null);
   const guestDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
       if (guestDropdownRef.current && !guestDropdownRef.current.contains(target)) setShowGuestDropdown(false);
-      if (typeDropdownRef.current && !typeDropdownRef.current.contains(target)) setShowTypeDropdown(false);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleSearch = () => {
-    setSearchFilters({ type: propertyType, guests: guestCount });
+    const selected = stayType;
+
+    // Update search filters for FeaturedProperties section
+    const filterType = selected.type === "holiday_home" ? selected.value : "all";
+    setSearchFilters({ type: filterType, guests: guestCount });
+
+    // Dispatch event for FeaturedProperties
     window.dispatchEvent(new CustomEvent("heroSearchSubmitted", {
-      detail: { type: propertyType, guests: guestCount }
+      detail: { type: filterType, guests: guestCount }
     }));
-    document.getElementById("handpicked-stays")?.scrollIntoView({ behavior: "smooth" });
+
+    // Route navigation based on selection
+    if (selected.value === "hotels") {
+      // Navigate to hotels page
+      navigate(`/hotels${guestCount > 0 ? `?guests=${guestCount}` : ""}`);
+    } else if (selected.value === "all") {
+      // Navigate to /stay (all properties)
+      navigate("/stay");
+    } else {
+      // Holiday home sub-category: budget, mid, luxury, beachfront
+      navigate(`/stay?category=${selected.value}`);
+    }
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -302,13 +333,9 @@ function HomePage() {
     setTimeout(() => setFormSubmitted(false), 4000);
   };
 
-  const typeLabels: Record<string, string> = {
-    all: t("hero.allStays"),
-    villa: t("hero.villas"),
-    cottage: t("hero.cottages"),
-    resort: t("hero.resorts"),
-    apartment: t("hero.apartments"),
-  };
+  const holidayHomeOptions = STAY_OPTIONS.filter(o => o.type === "holiday_home");
+  const hotelOptions = STAY_OPTIONS.filter(o => o.type === "hotel");
+  const allStayOption = STAY_OPTIONS[0];
 
   return (
     <AppShell>
@@ -365,107 +392,59 @@ function HomePage() {
           {/* Subtitle Text */}
      
 
-          {/* CHROME DROP FILTER BAR */}
-          <div className="w-full max-w-3xl mx-auto bg-slate-950/60 border border-white/10 p-3 rounded-2xl shadow-[0_30px_70px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-300 hover:border-white/20">
-            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-0">
-              
-              {/* Stay Type Select */}
-              <div ref={typeDropdownRef} className="relative flex-1 text-left">
-                <div
-                  onClick={() => { setShowTypeDropdown(!showTypeDropdown); setShowGuestDropdown(false); }}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl transition cursor-pointer"
-                >
-                  <Home size={18} className="text-amber-400 shrink-0" />
-                  <div className="flex flex-col min-w-0 leading-tight">
-                    <span className="text-[9px] text-stone-400 uppercase tracking-widest font-bold mb-0.5">{t("hero.stayType")}</span>
-                    <span className="text-white font-semibold text-sm truncate">{typeLabels[propertyType]}</span>
-                  </div>
-                  <ChevronDown size={14} className={`text-stone-400 ml-auto transition-transform duration-300 shrink-0 ${showTypeDropdown ? "rotate-180" : ""}`} />
-                </div>
-                
-                {showTypeDropdown && (
-                  <div className="absolute top-[115%] left-0 w-full bg-slate-950/95 border border-white/10 rounded-xl p-1 shadow-2xl backdrop-blur-xl z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                    {Object.entries(typeLabels).map(([key, label]) => (
-                      <button
-                        key={key}
-                        onClick={() => { setPropertyType(key); setShowTypeDropdown(false); }}
-                        className={`w-full text-left px-4 py-2 text-xs rounded-lg transition ${propertyType === key ? "bg-amber-500 text-slate-950 font-bold" : "text-stone-300 hover:bg-white/5"}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+          {/* Category Container — glass-morphism like the old search bar */}
+          <div className="w-full max-w-3xl mx-auto bg-slate-950/30 border border-white/10 rounded-xl px-4 py-3 shadow-[0_30px_70px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-300 hover:border-white/20">
+            
+{/* Clickable Prompt */}
+            <p className="text-[11px] uppercase tracking-[0.3em] text-white/50 font-medium mb-3 text-center flex items-center justify-center gap-1.5">
+              <span>👇</span> Browse by Category — Tap to explore <span>👇</span>
+            </p>
 
-              {/* Vertical Separator for Desktop */}
-              <div className="hidden md:block h-10 w-[1px] bg-white/10 mx-3" />
-
-              {/* Guests Selector */}
-              <div ref={guestDropdownRef} className="relative flex-1 text-left border-t md:border-t-0 border-white/10 pt-2 md:pt-0">
-                <div
-                  onClick={() => { setShowGuestDropdown(!showGuestDropdown); setShowTypeDropdown(false); }}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl transition cursor-pointer"
-                >
-                  <Users size={18} className="text-amber-400 shrink-0" />
-                  <div className="flex flex-col min-w-0 leading-tight">
-                    <span className="text-[9px] text-stone-400 uppercase tracking-widest font-bold mb-0.5">{t("hero.guests")}</span>
-                    <span className="text-white font-semibold text-sm">{guestCount} {guestCount === 1 ? t("hero.guest") : t("hero.guests")}</span>
-                  </div>
-                  <ChevronDown size={14} className={`text-stone-400 ml-auto transition-transform duration-300 shrink-0 ${showGuestDropdown ? "rotate-180" : ""}`} />
-                </div>
-                
-                {showGuestDropdown && (
-                  <div className="absolute top-[115%] left-0 w-56 bg-slate-950/95 border border-white/10 rounded-xl p-4 shadow-2xl backdrop-blur-xl z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                    <p className="text-[9px] text-stone-400 uppercase tracking-widest font-bold mb-3">{t("hero.numberOfGuests")}</p>
-                    <div className="flex items-center justify-between">
-                      <button
-                        disabled={guestCount <= 1}
-                        onClick={() => setGuestCount(p => p - 1)}
-                        className="w-8 h-8 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-lg flex items-center justify-center transition disabled:opacity-20 active:scale-95"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="font-bold text-sm text-white">{guestCount}</span>
-                      <button
-                        onClick={() => setGuestCount(p => p + 1)}
-                        className="w-8 h-8 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-lg flex items-center justify-center transition active:scale-95"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Search Action Button */}
-              <div className="pt-3 md:pt-0 md:pl-3 shrink-0">
+            {/* Quick Category Buttons */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {[
+                { label: "All Stays", value: "all", icon: "🏠" },
+                { label: "Budget Homes", value: "budget", icon: "💰" },
+                { label: "Mid Range Homes", value: "mid", icon: "⭐" },
+                { label: "Luxury Homes", value: "luxury", icon: "👑" },
+                { label: "Beachfront", value: "beachfront", icon: "🌊" },
+                { label: "Hotels", value: "hotels", icon: "🏨" },
+              ].map((btn) => (
                 <button
-                  onClick={handleSearch}
-                  className="w-full md:w-auto whitespace-nowrap flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 py-3.5 px-8 rounded-xl font-bold transition shadow-xl transform hover:-translate-y-0.5 active:translate-y-0"
+                  key={btn.value}
+                  onClick={() => {
+                    const matched = STAY_OPTIONS.find(o => o.value === btn.value);
+                    if (matched) setStayType(matched);
+                    
+                    const filterType = matched?.type === "holiday_home" ? btn.value : "all";
+                    setSearchFilters({ type: filterType, guests: guestCount });
+                    
+                    window.dispatchEvent(new CustomEvent("heroSearchSubmitted", {
+                      detail: { type: filterType, guests: guestCount }
+                    }));
+                    
+                    if (btn.value === "hotels") {
+                      navigate(`/hotels`);
+                    } else if (btn.value === "all") {
+                      navigate("/stay");
+                      document.getElementById("handpicked-stays")?.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      navigate(`/stay?category=${btn.value}`);
+                    }
+                  }}
+                  className="group relative inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 shadow-lg shadow-amber-500/30 border border-amber-300/40 hover:shadow-xl hover:shadow-amber-500/40 hover:scale-105 hover:from-amber-300 hover:to-amber-400 active:scale-95 active:shadow-md transition-all duration-200 cursor-pointer"
                 >
-                  <span className="text-xs uppercase tracking-widest font-extrabold">{t("hero.findProperties")}</span>
-                  <ArrowRight size={14} strokeWidth={2.5} />
+                  <span className="text-[13px]">{btn.icon}</span>
+                  <span>{btn.label}</span>
+                  <span className="inline-block opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200">→</span>
                 </button>
-              </div>
+              ))}
             </div>
-          </div>
-
-          {/* Luxury Tags Row */}
-          <div className="mt-6 flex flex-wrap justify-center gap-2 max-w-xl mx-auto">
-            {["Beachfront", "Private Pool", "Luxury Villas", "Boutique Options"].map((tag) => (
-              <button
-                key={tag}
-                className="px-4 py-1.5 bg-white/[0.04] border border-white/10 text-stone-300 text-[10px] tracking-widest uppercase font-medium rounded-full hover:bg-white/10 hover:text-white transition duration-200 backdrop-blur-sm shadow-sm"
-              >
-                {tag}
-              </button>
-            ))}
           </div>
         </div>
 
-        {/* BOTTOM LAYER CAROUSEL */}
-        <div className="relative z-20 w-full mt-auto pb-4">
+{/* BOTTOM LAYER CAROUSEL */}
+        <div className="relative z-20 w-full -mt-12 pb-4">
           <div className="carousel-wrapper max-w-7xl mx-auto overflow-hidden">
             <div className="carousel-track flex py-1">
               {[...CAROUSEL_CARDS, ...CAROUSEL_CARDS].map((card, idx) => (
@@ -481,16 +460,7 @@ function HomePage() {
       </section>
 
       {/* HANDPICKED STAYS */}
-      <section
-        id="handpicked-stays"
-        className="relative py-16 bg-gradient-to-b from-stone-50 via-emerald-50/20 to-stone-100 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url('/src/imports/forest2.jpg')" }}
-      >
-        <div className="absolute inset-0 bg-stone-50/80 via-emerald-50/60 to-stone-100/80 bg-gradient-to-b pointer-events-none" aria-hidden="true" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4">
-          <FeaturedProperties guestCount={searchFilters.guests} propertyType={searchFilters.type} />
-        </div>
-      </section>
+      <FeaturedProperties guestCount={searchFilters.guests} propertyType={searchFilters.type} />
 
       {/* REVIEWS & TESTIMONIALS SECTION */}
       <section className="relative py-12 bg-slate-950 overflow-hidden">
@@ -674,9 +644,13 @@ function AnimatedRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/stay" element={<AppShell><FeaturedProperties /></AppShell>} />
         <Route path="/map" element={<AppShell><DianiMap /></AppShell>} />
-        <Route path="/gallery" element={<AppShell><InstagramFeed /></AppShell>} />
+
+        <Route path="/hotels" element={<AppShell><Hotels /></AppShell>} />
+        <Route path="/vehicle-rentals" element={<AppShell><VehicleRentals /></AppShell>} />
+
         <Route path="/about-us" element={<AppShell><AboutUs /></AppShell>} />
         <Route path="/property/:propertyId" element={<AppShell><PropertyDetails /></AppShell>} />
+
         <Route path="/privacy" element={<AppShell><Privacy /></AppShell>} />
         <Route path="/terms" element={<AppShell><Terms /></AppShell>} />
         <Route path="/cookies" element={<AppShell><Cookies /></AppShell>} />
@@ -685,6 +659,7 @@ function AnimatedRoutes() {
         <Route path="/sgr-transfers" element={<AppShell><SGRTransfers /></AppShell>} />
         <Route path="/safaris" element={<AppShell><Safaris /></AppShell>} />
         <Route path="/excursions" element={<AppShell><Excursions /></AppShell>} />
+        <Route path="/admin/inquiries" element={<AppShell><AdminInbox /></AppShell>} />
       </Routes>
     </Suspense>
   );
@@ -702,3 +677,4 @@ export default function App() {
     </CurrencyProvider>
   );
 }
+

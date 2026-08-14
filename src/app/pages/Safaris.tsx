@@ -13,15 +13,40 @@ import {
   CheckCircle,
   MapPin,
 } from "lucide-react";
+import { sendServiceEmail, buildServiceMailtoFallback } from "../services/formEmail";
 import bch3 from "../../imports/bch3.png";
 
 export default function Safaris() {
   const { t } = useTranslation();
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const fields: Record<string, string> = {};
+
+    formData.forEach((value, key) => {
+      fields[key] = String(value).trim();
+    });
+
+    const subject = "Safari Service Request";
+    const result = await sendServiceEmail({ subject, fields });
+
+    if (!result.ok) {
+      const mailtoUrl = buildServiceMailtoFallback({ subject, fields });
+      window.open(mailtoUrl, "_blank", "noopener,noreferrer");
+      setSubmitError(result.error || "Could not send email; opened your mail client instead.");
+    }
+
+    setSubmitting(false);
     setFormSubmitted(true);
+    form.reset();
     setTimeout(() => setFormSubmitted(false), 4000);
   };
 
@@ -159,6 +184,7 @@ export default function Safaris() {
                   </div>
                 ) : (
                   <form onSubmit={handleFormSubmit} className="space-y-4">
+                    <input type="hidden" name="serviceType" value="Safari Request" />
                     <div className="mb-5">
                       <span className="text-[9px] uppercase tracking-[0.2em] text-amber-400 font-bold block mb-0.5">Expedition Desk</span>
                       <h3 className="text-md font-medium text-white">Plan Your Safari</h3>
@@ -167,6 +193,7 @@ export default function Safaris() {
                     <div className="space-y-1">
                       <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Lead Explorer</label>
                       <input
+                        name="leadExplorer"
                         required
                         type="text"
                         placeholder="Sarah Jenkins"
@@ -177,7 +204,7 @@ export default function Safaris() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Preferred Destination</label>
-                        <select className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
+                        <select name="preferredDestination" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
                           <option value="tsavo-east" className="bg-slate-950">
                             Tsavo East (Land of Red Elephants)
                           </option>
@@ -196,6 +223,7 @@ export default function Safaris() {
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Target Date</label>
                         <input
+                          name="targetDate"
                           required
                           type="date"
                           className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs [color-scheme:dark] focus:outline-none focus:border-amber-500/40"
@@ -209,6 +237,7 @@ export default function Safaris() {
                           <Users size={10} /> Travelers
                         </label>
                         <input
+                          name="travelers"
                           required
                           type="number"
                           min={1}
@@ -221,7 +250,7 @@ export default function Safaris() {
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                           <Calendar size={10} /> Duration
                         </label>
-                        <select className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
+                        <select name="duration" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer">
                           <option value="1-day" className="bg-slate-950">
                             1-Day Excursion
                           </option>
@@ -241,6 +270,7 @@ export default function Safaris() {
                     <div className="space-y-1">
                       <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Current Accommodations in Diani</label>
                       <input
+                        name="accommodation"
                         required
                         type="text"
                         placeholder="e.g. Bahari Dhow Villa"
@@ -248,13 +278,16 @@ export default function Safaris() {
                       />
                     </div>
 
+                    {submitError ? (
+                      <p className="text-sm text-rose-300">{submitError}</p>
+                    ) : null}
                     <button
                       type="submit"
-                      disabled={formSubmitted}
-                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] mt-2"
+                      disabled={submitting}
+                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] mt-2 disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                       <Send size={12} className="stroke-[2.5]" />
-                      Request Safari Custom Quote
+                      {submitting ? "Sending..." : "Request Safari Custom Quote"}
                     </button>
                   </form>
                 )}

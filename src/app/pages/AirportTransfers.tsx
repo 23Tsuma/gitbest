@@ -5,6 +5,7 @@ import {
   PlaneTakeoff, ShieldCheck, Clock, Navigation, Send, Users, 
   MapPin, CheckCircle, Star, Phone, Mail, Car
 } from "lucide-react";
+import { sendServiceEmail, buildServiceMailtoFallback } from "../services/formEmail";
 import bch3 from "../../imports/bch3.png";
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -22,11 +23,36 @@ interface VehicleOption {
 export default function AirportTransfers() {
   const { t } = useTranslation();
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [selectedVehicle, setSelectedVehicle] = useState<string>("luxury-multi-van");
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    formData.set("selectedVehicle", selectedVehicle);
+
+    const fields: Record<string, string> = {};
+    formData.forEach((value, key) => {
+      fields[key] = String(value).trim();
+    });
+
+    const subject = "Airport Transfer Service Request";
+    const result = await sendServiceEmail({ subject, fields });
+
+    if (!result.ok) {
+      const mailtoUrl = buildServiceMailtoFallback({ subject, fields });
+      window.open(mailtoUrl, "_blank", "noopener,noreferrer");
+      setSubmitError(result.error || "Could not send email; opened your mail client instead.");
+    }
+
+    setSubmitting(false);
     setFormSubmitted(true);
+    form.reset();
     setTimeout(() => setFormSubmitted(false), 4000);
   };
 
@@ -217,25 +243,26 @@ export default function AirportTransfers() {
                   </div>
                 ) : (
                   <form onSubmit={handleFormSubmit} className="space-y-4">
+                    <input type="hidden" name="selectedVehicle" value={selectedVehicle} />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Full Name</label>
-                        <input type="text" required placeholder="Sarah Jenkins" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
+                        <input name="fullName" type="text" required placeholder="Sarah Jenkins" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
                       </div>
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Email Address</label>
-                        <input type="email" required placeholder="sarah@example.com" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
+                        <input name="email" type="email" required placeholder="sarah@example.com" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Phone Number</label>
-                        <input type="tel" required placeholder="+254 700 000 000" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
+                        <input name="phone" type="tel" required placeholder="+254 700 000 000" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
                       </div>
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Passengers</label>
-                        <select required defaultValue="" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer appearance-none">
+                        <select name="passengers" required defaultValue="" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer appearance-none">
                           <option value="" disabled className="bg-slate-950 text-slate-600">Select count</option>
                           <option value="1" className="bg-slate-950">1 passenger</option>
                           <option value="2" className="bg-slate-950">2 passengers</option>
@@ -253,24 +280,24 @@ export default function AirportTransfers() {
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                           <MapPin size={10} className="text-amber-400" /> Pickup Hub
                         </label>
-                        <input type="text" required placeholder="e.g. Moi Int Airport" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
+                        <input name="pickupHub" type="text" required placeholder="e.g. Moi Int Airport" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
                       </div>
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
                           <MapPin size={10} className="text-amber-400" /> Drop-off Sanctuary
                         </label>
-                        <input type="text" required placeholder="Resort or Villa name" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
+                        <input name="dropoffSanctuary" type="text" required placeholder="Resort or Villa name" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 transition-all" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Arrival Date</label>
-                        <input type="date" required className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs [color-scheme:dark] focus:outline-none focus:border-amber-500/40" />
+                        <input name="arrivalDate" type="date" required className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs [color-scheme:dark] focus:outline-none focus:border-amber-500/40" />
                       </div>
                       <div className="space-y-1">
                         <label className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider">Flight Number</label>
-                        <input type="text" placeholder="e.g. KQ 602" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 uppercase transition-all" />
+                        <input name="flightNumber" type="text" placeholder="e.g. KQ 602" className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs placeholder:text-slate-700 focus:outline-none focus:border-amber-500/40 uppercase transition-all" />
                       </div>
                     </div>
 

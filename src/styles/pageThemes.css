@@ -1,5 +1,65 @@
 /* Page-specific themes for service pages */
 
+/* ===== Blue Blurred Beach Background Utilities ===== */
+.blue-blurred-beach-wrapper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.blue-blurred-beach-wrapper img,
+.blue-blurred-beach-wrapper > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(6px);
+  transform: scale(1.05);
+}
+
+.blue-blurred-beach-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 25, 47, 0.85) 0%,
+    rgba(15, 35, 65, 0.65) 40%,
+    rgba(10, 25, 47, 0.88) 100%
+  );
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  z-index: 1;
+}
+
+.blue-blurred-beach-overlay-light {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 25, 47, 0.75) 0%,
+    rgba(20, 45, 80, 0.55) 50%,
+    rgba(10, 25, 47, 0.80) 100%
+  );
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  z-index: 1;
+}
+
+.blue-blurred-beach-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 20, 40, 0.88) 0%,
+    rgba(12, 30, 58, 0.45) 50%,
+    rgba(8, 20, 40, 0.92) 100%
+  );
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  z-index: 1;
+}
+
 .page-hero--gold {
   --accent: #c9a84c;
   --accent-2: #f3d980;
@@ -9,7 +69,7 @@
   --card-border: rgba(13, 27, 42, 0.12);
 }
 
-/* Shared service-page “travel” background layer */
+/* Shared service-page "travel" background layer */
 .page-hero--travel {
   /* A gentle, common coastal/wilderness feel across all 4 pages */
   --travel-bg: url("../imports/forest2.jpg");
@@ -18,7 +78,6 @@
   --travel-overlay-1: rgba(13, 27, 42, 0.62);
   --travel-overlay-2: rgba(255, 255, 255, 0.06);
 }
-
 
 .page-hero--blue {
   --accent: #5b9bd5;
@@ -62,13 +121,12 @@
 
   /* image sits underneath gradients */
   background-image: var(--travel-bg), none;
-  /* “Reduce size” effect so it doesn’t dominate above the fold */
+  /* "Reduce size" effect so it doesn't dominate above the fold */
   background-size: 120% auto;
   background-position: center 20%;
   opacity: 1;
 
 }
-
 
 .page-hero__pattern {
   position: absolute;
@@ -118,4 +176,3 @@
 .service-theme-accent {
   color: var(--accent);
 }
-

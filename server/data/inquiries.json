@@ -1,0 +1,80 @@
+{
+  "inquiries": [
+    {
+      "id": "ffebd807-45da-42c5-80ed-dc9351e06ac1",
+      "inquiryNumber": "INQ-707655",
+      "customerName": "leonard tsuma",
+      "customerEmail": "festusleonard996@gmail.com",
+      "customerPhone": "+254792850349",
+      "serviceType": "HOLIDAY_HOME",
+      "serviceId": "1",
+      "serviceName": "Mum's Backpackers",
+      "bookingDetails": {
+        "reservationRef": "RES-20260813-54246",
+        "reservationStatus": "Pending",
+        "propertyName": "Mum's Backpackers",
+        "propertyType": "Beachside Lodge",
+        "propertyId": "1",
+        "check_in": "2026-08-14",
+        "check_out": "2026-08-15",
+        "nights": 1,
+        "guests": 2,
+        "price_per_night_kes": 2200,
+        "total_price_kes": 2200,
+        "specialRequests": ""
+      },
+      "message": "NEW PROPERTY BOOKING REQUEST\n\nReservation Ref:  RES-20260813-54246\nReservation Status: Pending\nReservation Action Options: Confirmed / Pending / Reservation Not Successful\nProperty:         Mum's Backpackers (Beachside Lodge, #1)\nGuest Name:       leonard tsuma\nGuest Email:      festusleonard996@gmail.com\nGuest Phone:      +254792850349\n\nCheck-in:         14 Aug 2026\nCheck-out:        15 Aug 2026\nNights:           1\nGuests:           2\n\nPrice/Night:      KES 2,200\nTotal:            KES 2,200\n\nSpecial Requests:  None\n\nThis booking request was automatically generated from the Kalisana Handpicked Stays / property page.",
+      "status": "NEW",
+      "priority": "NORMAL",
+      "adminNotes": "",
+      "createdAt": "2026-08-13T14:26:47.177Z",
+      "updatedAt": "2026-08-13T14:26:47.177Z",
+      "messages": []
+    },
+    {
+      "id": "3009c349-1204-46cc-85e4-f48be256cb09",
+      "inquiryNumber": "INQ-834143",
+      "customerName": "Leonard Tsuma",
+      "customerEmail": "customer@email.com",
+      "customerPhone": "+254712345678",
+      "serviceType": "AIRPORT_TRANSFER",
+      "serviceId": "",
+      "serviceName": "Airport Transfer",
+      "bookingDetails": {
+        "airport": "Moi International Airport",
+        "arrival_date": "2026-08-20",
+        "passengers": 3
+      },
+      "message": "I would like to book an airport transfer from Mombasa to Diani.",
+      "status": "NEW",
+      "priority": "NORMAL",
+      "adminNotes": "",
+      "createdAt": "2026-08-13T13:58:53.246Z",
+      "updatedAt": "2026-08-13T13:58:53.246Z",
+      "messages": []
+    },
+    {
+      "id": "3c7e93c8-0515-4e16-bdd7-adc7ead9a0d3",
+      "inquiryNumber": "INQ-1001",
+      "customerName": "Demo Guest",
+      "customerEmail": "demo@example.com",
+      "customerPhone": "+254712345678",
+      "serviceType": "AIRPORT_TRANSFER",
+      "serviceId": "airport-demo",
+      "serviceName": "Airport Transfer",
+      "bookingDetails": {
+        "airport": "Moi International Airport",
+        "arrival_date": "2026-08-20",
+        "passengers": 2,
+        "destination": "Diani Beach"
+      },
+      "message": "I would like to book a transfer from the airport to Diani.",
+      "status": "NEW",
+      "priority": "NORMAL",
+      "adminNotes": "",
+      "createdAt": "2026-08-13T13:58:53.217Z",
+      "updatedAt": "2026-08-13T13:58:53.217Z",
+      "messages": []
+    }
+  ]
+}

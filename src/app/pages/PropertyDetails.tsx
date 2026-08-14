@@ -381,8 +381,8 @@ export default function PropertyDetails() {
   const photoSectionClass = "rounded-2xl border border-[#f8e7b0]/25 bg-black/45 p-6 sm:p-7 shadow-xl backdrop-blur-md";
 
   return (
-    <div
-      className="min-h-screen text-[#f8e7b0] antialiased pt-28 relative bg-cover bg-center bg-fixed"
+<div
+className="min-h-screen text-[#f8e7b0] antialiased pt-20 relative bg-cover bg-center bg-fixed"
       style={{
         backgroundImage:
            `url(${bch3})`,

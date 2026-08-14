@@ -13,15 +13,41 @@ import {
   MapPin,
 } from "lucide-react";
 import { useMemo } from "react";
+import { sendServiceEmail, buildServiceMailtoFallback } from "../services/formEmail";
 import bch3 from "../../imports/bch3.png";
+import sgr from "../../imports/sgr.jpg";
 
 export default function SGRTransfers() {
   const { t } = useTranslation();
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
+    setSubmitError(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const fields: Record<string, string> = {};
+
+    formData.forEach((value, key) => {
+      fields[key] = String(value).trim();
+    });
+
+    const subject = "SGR Transfer Service Request";
+    const result = await sendServiceEmail({ subject, fields });
+
+    if (!result.ok) {
+      const mailtoUrl = buildServiceMailtoFallback({ subject, fields });
+      window.open(mailtoUrl, "_blank", "noopener,noreferrer");
+      setSubmitError(result.error || "Could not send email; opened your mail client instead.");
+    }
+
+    setSubmitting(false);
     setFormSubmitted(true);
+    form.reset();
     setTimeout(() => setFormSubmitted(false), 4000);
   };
 
@@ -92,13 +118,13 @@ export default function SGRTransfers() {
                 <div className="relative">
                   <div className="w-full h-48 sm:h-60 rounded-xl overflow-hidden mb-6 relative">
                     <img
-                      src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=80"
-                      alt="SGR Train Track Journey"
+                      src={sgr}
+                      alt="SGR Madaraka Express Train - Mombasa Terminus"
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 to-transparent" />
                     <span className="absolute bottom-3 left-3 bg-white/10 backdrop-blur-md border border-white/20 text-white text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-md">
-                      Madaraka Express Terminus Connection
+                      Madaraka Express - Mombasa Terminus
                     </span>
                   </div>
 
@@ -178,6 +204,7 @@ export default function SGRTransfers() {
                   </div>
                 ) : (
                   <form onSubmit={handleFormSubmit} className="space-y-4">
+                    <input type="hidden" name="serviceType" value="SGR Transfer Request" />
                     <div className="mb-2">
                       <span className="text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-bold block mb-1">
                         SGR Concierge
@@ -192,6 +219,7 @@ export default function SGRTransfers() {
                         Lead Passenger
                       </label>
                       <input
+                        name="leadPassenger"
                         required
                         type="text"
                         placeholder="John Doe"
@@ -205,6 +233,7 @@ export default function SGRTransfers() {
                           Train Schedule
                         </label>
                         <select
+                          name="trainSchedule"
                           className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer"
                         >
                           <option value="morning" className="bg-slate-950">
@@ -224,6 +253,7 @@ export default function SGRTransfers() {
                           Arrival Date
                         </label>
                         <input
+                          name="arrivalDate"
                           required
                           type="date"
                           className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs [color-scheme:dark] focus:outline-none focus:border-amber-500/40"
@@ -237,6 +267,7 @@ export default function SGRTransfers() {
                           <Users size={10} /> Passengers
                         </label>
                         <input
+                          name="passengers"
                           required
                           type="number"
                           min={1}
@@ -250,6 +281,7 @@ export default function SGRTransfers() {
                           <Armchair size={10} /> Coach Class
                         </label>
                         <select
+                          name="coachClass"
                           className="w-full bg-slate-950/60 border border-white/5 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500/40 cursor-pointer"
                         >
                           <option value="economy" className="bg-slate-950">
@@ -270,6 +302,7 @@ export default function SGRTransfers() {
                         <MapPin size={10} className="text-amber-400" /> Destination Stay (Diani)
                       </label>
                       <input
+                        name="destinationStay"
                         required
                         type="text"
                         placeholder="e.g. Diani Pearl Resort"
@@ -277,14 +310,19 @@ export default function SGRTransfers() {
                       />
                     </div>
 
+                    {submitError ? (
+                      <p className="text-sm text-rose-300">{submitError}</p>
+                    ) : null}
                     <button
                       type="submit"
-                      disabled={formSubmitted}
-                      className={`w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] ${
-                        formSubmitted ? "opacity-80 cursor-not-allowed" : ""
+                      disabled={submitting}
+                      className={`w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-[0.15em] py-3.5 rounded-lg transition-all shadow-lg hover:brightness-110 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed ${
+                        submitting ? "opacity-80 cursor-not-allowed" : ""
                       }`}
                     >
-                      {formSubmitted ? (
+                      {submitting ? (
+                        <span>Sending...</span>
+                      ) : formSubmitted ? (
                         <span>✓ Transfer Linked to Schedule</span>
                       ) : (
                         <>

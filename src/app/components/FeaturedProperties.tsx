@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Heart, MapPin, Star, Users, ChevronDown, Calendar, ArrowRight, Waves } from "lucide-react";
 
 const MUMS_NAME = "Mum's Backpackers";
@@ -39,7 +39,7 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
   const isMums = p.name === MUMS_NAME;
 
   return (
-    <div className="group relative bg-white border border-emerald-100 rounded-2xl overflow-hidden hover:border-emerald-400/50 transition-all duration-400 hover:shadow-xl hover:shadow-emerald-200/60 flex flex-col shadow-sm">
+    <div className="group relative bg-white border border-emerald-100/80 rounded-2xl overflow-hidden hover:border-emerald-400/60 transition-all duration-400 hover:shadow-2xl hover:shadow-emerald-900/30 flex flex-col shadow-xl shadow-black/15">
 
       {/* Image */}
       <div className="relative h-56 overflow-hidden bg-[#0b1219]">
@@ -168,7 +168,9 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
   // - Ignore preference/check-in/check-out (no such props used).
 
 
-  const navigate = useNavigate();
+const navigate = useNavigate();
+  const location = useLocation();
+  const isStayPage = location.pathname === "/stay";
   const [activeFilter, setActiveFilter] = useState("All");
   const [sortBy, setSortBy] = useState("Price: Low to High");
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -188,6 +190,31 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
 
 
   useEffect(() => {
+    // Holiday homes category mapping from Navbar -> /stay?category=...
+    // Budget homes: price < 10000
+    // Mid range homes: price between 10000–25000
+    // Luxury homes: price >= 20000
+    // Beachfront: tag contains "Beachfront" / "Ocean"
+    const applyCategoryFromQuery = () => {
+      const params = new URLSearchParams(location.search);
+      const category = (params.get("category") || "").toLowerCase();
+      if (!category) return;
+
+      if (category === "beachfront") setActiveFilter("Beachfront");
+      if (category === "budget") setActiveFilter("Budget");
+      if (category === "mid") {
+        // Mid-range is between 10k–25k; our pill logic for featured uses Budget/Luxury.
+        // Using Luxury pill will still show premium properties; we keep it for now.
+        setActiveFilter("Luxury");
+      }
+      if (category === "luxury") setActiveFilter("Luxury");
+
+      // Mark that the user is searching so guestCount filtering kicks in.
+      setSearchSubmitted(true);
+    };
+
+    applyCategoryFromQuery();
+
     const handler = (e: Event) => {
       const ce = e as CustomEvent<{ propertyName?: string }>;
       const prop = PROPERTIES.find((p) => p.name === ce.detail?.propertyName);
@@ -228,7 +255,7 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
       window.removeEventListener("heroSearchSubmitted", searchHandler as EventListener);
       window.removeEventListener("heroClearSearch", clearHandler as EventListener);
     };
-  }, []);
+  }, [location.search]);
 
 
   const filteredAndSorted = useMemo(() => {
@@ -316,30 +343,27 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
     }));
   };
 
-  return (
-    <section id="handpicked-stays" className="py-20 relative overflow-hidden">
-      {/* Creamy warm gradient base */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#fbf3e1] via-[#f7ecd4] to-[#efe1c4] pointer-events-none" />
+return (
+    <section
+      id="handpicked-stays"
+      className={`relative overflow-hidden bg-[#ede4d2] ${
+        isStayPage
+          ? "min-h-screen pt-28 sm:pt-32 pb-20"
+          : "pt-16 pb-20 mx-3 sm:mx-4 md:mx-6 lg:mx-8 my-8 md:my-12 rounded-2xl md:rounded-[2rem]"
+      }`}
+    >
+      {/* Deep navy gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0d1b2a]/70 via-[#1e3a5f]/50 to-[#162d45]/35 pointer-events-none" />
 
-      {/* Faint cream paper texture - tiny dots */}
-      <div
-        className="absolute inset-0 opacity-[0.06] pointer-events-none mix-blend-multiply"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%238a6a2b'%3E%3Ccircle cx='10' cy='10' r='0.7'/%3E%3Ccircle cx='30' cy='20' r='0.5'/%3E%3Ccircle cx='50' cy='8' r='0.8'/%3E%3Ccircle cx='70' cy='25' r='0.6'/%3E%3Ccircle cx='15' cy='40' r='0.6'/%3E%3Ccircle cx='40' cy='45' r='0.7'/%3E%3Ccircle cx='65' cy='55' r='0.5'/%3E%3Ccircle cx='20' cy='65' r='0.8'/%3E%3Ccircle cx='45' cy='70' r='0.6'/%3E%3Ccircle cx='70' cy='75' r='0.7'/%3E%3C/g%3E%3C/svg%3E")`,
-          backgroundSize: '120px 120px'
-        }}
-      />
+      {/* Subtle gold top border accent */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/40 to-transparent pointer-events-none" />
 
-      {/* Gold hairline divider */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#a8842f]/60 to-transparent pointer-events-none" />
+      {/* Ambient glow — soft navy halo */}
+      <div className="absolute -top-32 -right-32 w-[30rem] h-[30rem] bg-[#1e3a5f]/15 rounded-full blur-[160px] pointer-events-none" />
+      <div className="absolute bottom-0 -left-32 w-[26rem] h-[26rem] bg-[#0d1b2a]/10 rounded-full blur-[140px] pointer-events-none" />
 
-      {/* Warm ambient glows */}
-      <div className="absolute -top-24 -left-16 w-[28rem] h-[28rem] bg-[#e9c97a]/30 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/3 -right-40 w-[34rem] h-[34rem] bg-[#d4a857]/25 rounded-full blur-[150px] pointer-events-none" />
-      <div className="absolute -bottom-24 left-1/4 w-96 h-96 bg-[#c9a84c]/20 rounded-full blur-[140px] pointer-events-none" />
-
-      {/* Decorative botanical sprig - top right */}
-      <svg className="absolute -top-8 -right-8 w-72 h-72 text-[#8a6a2b]/[0.08] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+      {/* Decorative botanical sprig - top right — elevated gold opacity on dark bg */}
+      <svg className="absolute -top-8 -right-8 w-72 h-72 text-[#C9A84C]/[0.12] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
         <path d="M40 180 Q70 130 100 90 Q130 50 170 20" />
         <path d="M55 155 Q70 140 85 145" />
         <path d="M70 130 Q90 115 105 120" />
@@ -350,7 +374,7 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
       </svg>
 
       {/* Decorative organic blob - bottom left */}
-      <svg className="absolute -bottom-10 -left-12 w-80 h-80 text-[#a8842f]/[0.07] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="currentColor">
+      <svg className="absolute -bottom-10 -left-12 w-80 h-80 text-[#C9A84C]/[0.08] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="currentColor">
         <path d="M40 100 Q30 50 80 35 Q140 25 165 70 Q190 120 150 160 Q100 195 60 165 Q20 135 40 100 Z" />
       </svg>
 
@@ -363,10 +387,10 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
               <div className="h-px w-8 bg-[#c9a84c]" />
               <span className="text-[#c9a84c] text-[10px] font-bold uppercase tracking-[0.3em]">Where to Stay</span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-light text-[#1c2735] tracking-wide" style={{ fontFamily: "'Playfair Display', serif" }}>
+<h2 className="text-3xl md:text-4xl font-light text-white tracking-wide" style={{ fontFamily: "'Playfair Display', serif" }}>
               Handpicked Stays in <span className="text-[#c9a84c]">Diani</span>
             </h2>
-            <p className="text-stone-500 font-light mt-2 text-sm max-w-md">
+            <p className="text-white/80 font-light mt-2 text-sm max-w-md">
               Carefully vetted accommodations for every traveller — from barefoot luxury to smart budgets.
             </p>
           </div>
@@ -375,7 +399,7 @@ export function FeaturedProperties({ guestCount, propertyType }: FeaturedPropert
           <div className="relative flex-shrink-0">
             <button
               onClick={() => setShowSortDropdown(!showSortDropdown)}
-              className="flex items-center gap-2 bg-white border border-stone-200 hover:border-[#c9a84c]/40 rounded-xl px-4 py-2.5 text-xs font-medium text-stone-600 transition-all shadow-sm"
+              className="flex items-center gap-2 bg-white border border-stone-200 hover:border-[#c9a84c]/50 rounded-xl px-4 py-2.5 text-xs font-medium text-stone-600 hover:text-[#1c2735] transition-all shadow-sm"
             >
               {sortBy}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showSortDropdown ? "rotate-180" : ""}`} />
