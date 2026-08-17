@@ -7,6 +7,7 @@ import {
   Shield, Clock, Award
 } from "lucide-react";
 import { RotatingImage } from "../components/RotatingImage";
+import { isSaved, toggleSaved } from "../services/favorites";
 
 import bch3 from "../../imports/bch3.png";
 import forestBg from "../../imports/forest2.jpg";
@@ -299,6 +300,10 @@ export default function PropertyDetails() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [propertyId]);
 
+  useEffect(() => {
+    setSaved(isSaved("property", String(propertyId ?? "")));
+  }, [propertyId]);
+
   const key = toPropertyKey(propertyId);
   const selectedRoom = ROOM_RATES[roomKey];
   const meta = getPropertyMeta(key);
@@ -377,25 +382,28 @@ export default function PropertyDetails() {
     return () => window.clearInterval(interval);
   }, [autoPlay, hoveringSlideshow, galleryOpen, slideshowImages.length]);
 
-  const detailSectionClass = "rounded-2xl border border-[#f8e7b0]/25 bg-black/45 p-5 shadow-xl backdrop-blur-md";
-  const photoSectionClass = "rounded-2xl border border-[#f8e7b0]/25 bg-black/45 p-6 sm:p-7 shadow-xl backdrop-blur-md";
+  const beachKeys = new Set<Exclude<PropertyKey, null>>(["mums", "bahari", "diani-pearl", "flamboyant", "coral"]);
+  const isBeachHero = key ? beachKeys.has(key) : false;
+  const detailSectionClass = isBeachHero
+    ? "w-full bg-black/35 p-5 text-[#f8e7b0] shadow-sm"
+    : "w-full bg-white p-5 shadow-sm text-slate-900";
+  const photoSectionClass = isBeachHero
+    ? "w-full bg-transparent p-0 text-white"
+    : "w-full bg-white p-0 shadow-sm text-slate-900";
 
   return (
-<div
-className="min-h-screen text-[#f8e7b0] antialiased pt-20 relative bg-cover bg-center bg-fixed"
-      style={{
-        backgroundImage:
-           `url(${bch3})`,
-      }}
-    >
+  <div className={`min-h-screen ${isBeachHero ? "bg-transparent" : "bg-stone-50"} text-slate-900 antialiased pt-20 relative`}>
       {/* ====== PROPERTY ACTIONS ====== */}
       <div className="max-w-[92rem] mx-auto px-4 sm:px-6 mb-6 flex justify-end">
         <button
-          onClick={() => setSaved(!saved)}
-          className="flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-xs transition font-medium px-3 py-1.5 rounded-full border border-slate-200 hover:border-slate-400 bg-white/70 backdrop-blur-xl shadow-sm"
+          onClick={() => {
+            toggleSaved({ id: String(propertyId ?? ""), type: "property", name: propertyName });
+            setSaved((v) => !v);
+          }}
+          className="flex items-center gap-1.5 text-slate-700 hover:text-slate-900 text-xs transition font-medium px-3 py-1.5 rounded-full border border-slate-200 bg-white shadow-sm"
         >
-          <Heart className={`w-3.5 h-3.5 ${saved ? "fill-rose-500 text-rose-500" : ""}`} />
-          Save
+          <Heart className={`w-3.5 h-3.5 ${saved ? "fill-[#c9a84c] text-[#c9a84c]" : "text-stone-500"}`} />
+          {saved ? "Saved" : "Save"}
         </button>
       </div>
 

@@ -1,0 +1,170 @@
+intent,utterance
+greeting,hi
+greeting,hello
+greeting,hey
+greeting,good morning
+greeting,good afternoon
+greeting,good evening
+
+find_accommodation,"I need accommodation for 2 people under KES 15000"
+find_accommodation,"Show me beachfront villas in Diani"
+find_accommodation,"I'm looking for a family villa with a pool"
+find_accommodation,"Any cheap stays near Diani shopping centre?"
+find_accommodation,"Find me a private villa for 6 guests"
+find_accommodation,"Recommend luxury apartments with ocean view"
+find_accommodation,"Do you have places with a private pool?"
+find_accommodation,"Best value stays for families"
+
+check_availability,"Is Mum's Backpackers available from 2026-09-01 to 2026-09-05?"
+check_availability,"Check availability for property 7 on those dates"
+check_availability,"Can you check availability for Diani Pearl Resort on July 10?"
+check_availability,"Are there rooms free at Apple Mango Apartments next weekend?"
+check_availability,"Is Bahari Dhow free for 4 adults from Dec 20 to Dec 23?"
+check_availability,"Availability for a villa for 8 people in August"
+
+book_property,"I want to book Bahari Dhow for 6 people"
+book_property,"Make a reservation at Apple Mango Apartments"
+book_property,"Reserve Diani Pearl Resort from 2026-11-01 to 2026-11-05 for 2 guests"
+book_property,"Book Mum's Backpackers dorm for 1 night"
+book_property,"I'd like to confirm a booking at Enzi Furnished Apartments"
+book_property,"Please create a booking request for property id 3"
+
+plan_trip,"Plan a 3 day trip to Diani for a honeymoon"
+plan_trip,"Create an itinerary for 4 people for 5 days"
+plan_trip,"I need a 2-day adventure trip including snorkeling and dolphin watching"
+plan_trip,"Help me plan a family-friendly 4 day vacation"
+plan_trip,"Suggest a romantic weekend in Diani with dinner and spa"
+
+ask_safari,"Tell me about safaris from Diani"
+ask_safari,"I want a Tsavo safari — what's included?"
+ask_safari,"How long is a Shimba Hills day trip?"
+ask_safari,"Do you offer fly-in Maasai Mara safaris?"
+ask_safari,"What safaris are suitable for kids?"
+
+ask_excursions,"What excursions are available?"
+ask_excursions,"How do I book a dhow trip to Wasini?"
+ask_excursions,"Tell me about snorkeling trips and prices"
+ask_excursions,"Can you arrange kite surfing lessons?"
+ask_excursions,"Recommend a sunset dhow cruise"
+
+transport_options,"How do I get from the airport to Diani?"
+transport_options,"Do you offer SGR transfers?"
+transport_options,"What are your airport transfer rates?"
+transport_options,"Can you pick me up from Ukunda Airstrip?"
+transport_options,"I need a transfer from Mombasa Airport for 3 people"
+
+contact_info,"How can I contact you?"
+contact_info,"WhatsApp number?"
+contact_info,"What's your email address for bookings?"
+contact_info,"Where is your office located?"
+contact_info,"Do you have a phone number?"
+
+faq_best_time,"When is the best time to visit Diani?"
+faq_best_time,"Best months to travel to Diani"
+faq_best_time,"When does Diani have dry weather?"
+
+faq_water,"Is the water safe to drink in Diani?"
+faq_water,"Can I drink tap water?"
+faq_water,"Do properties provide bottled water?"
+
+faq_currency,"What currency is used in Diani?"
+faq_currency,"Do hotels accept USD or credit cards?"
+faq_currency,"Where can I find ATMs in Diani?"
+
+faq_languages,"What languages are spoken in Diani?"
+faq_languages,"Do you have staff who speak French or German?"
+faq_languages,"Can the concierge assist in Kiswahili?"
+
+faq_cancellation,"What is the cancellation policy?"
+faq_cancellation,"Can I get a refund if I cancel?"
+faq_cancellation,"How do I cancel a reservation?"
+
+ask_pricing,"How much does Bahari Dhow cost per night?"
+ask_pricing,"Price range for Diani Pearl Resort"
+ask_pricing,"What are the rates for motorbike rental?"
+
+ask_about_property,"Tell me about Mum's Backpackers"
+ask_about_property,"What facilities does Apple Mango Apartments have?"
+ask_about_property,"Does Flamboyant Villa include a private chef?"
+
+ask_about_area,"What are top attractions near Diani Beach?"
+ask_about_area,"How far is Colobus Conservation from Diani?"
+ask_about_area,"Recommend restaurants in Diani"
+
+smalltalk,"thanks"
+smalltalk,"thank you"
+smalltalk,"bye"
+smalltalk,"see you later"
+
+# --- Property-specific utterances ---
+ask_about_property,"Is Mum's Backpackers available next weekend?"
+ask_about_property,"Tell me about Mum's Backpackers facilities"
+ask_about_property,"How much is Mum's Backpackers per night?"
+ask_about_property,"Is Apple Mango Apartments suitable for 6 guests?"
+ask_about_property,"Tell me about Diani Pearl Resort"
+ask_about_property,"Does Enzi Furnished Apartments have a kitchen?"
+ask_about_property,"Is Coral Beach Resort near Galu Beach?"
+ask_about_property,"Does Flamboyant Villa have a private chef?"
+ask_about_property,"What is included at Bahari Dhow?"
+
+# Property booking/check availability using names
+check_availability,"Check availability for Mum's Backpackers from 2026-10-10 to 2026-10-15"
+check_availability,"Is Apple Mango Apartments free from Dec 20 to Dec 25?"
+check_availability,"Availability for Bahari Dhow for 8 guests in January"
+book_property,"Book Diani Pearl Resort for 2 guests from 2026-11-01 to 2026-11-05"
+book_property,"Reserve Bahari Dhow for 6 people"
+
+# Hotel-specific utterances
+ask_pricing,"What are the rates at Neptune?"
+ask_pricing,"Price range for Papillow"
+ask_pricing,"Does Swahili beach resort include breakfast?"
+ask_pricing,"Tell me about the Leisure hotel"
+
+# Booking slot-filling utterances (user provides slots)
+provide_checkin,"I will check in on 2026-09-01"
+provide_checkin,"Check-in date is 2026-12-20"
+provide_checkout,"I will check out on 2026-09-05"
+provide_checkout,"Check-out is 2026-12-25"
+provide_guests,"There will be 4 guests"
+provide_guests,"It's for 2 adults and 2 children"
+provide_name,"My name is John Doe"
+provide_email,"My email is john@example.com"
+provide_phone,"Phone number is +254712345678"
+
+# Booking confirmation / cancellation
+confirm_booking,"Yes please confirm the booking"
+confirm_booking,"Confirm booking now"
+cancel_booking,"I want to cancel my booking"
+cancel_booking,"Please cancel reservation number 12345"
+
+# Deposit & payment related
+ask_deposit,"How much deposit is required?"
+ask_deposit,"Do I need to pay a deposit to confirm?"
+pay_deposit_now,"I will pay the deposit now"
+pay_deposit_now,"Pay 20% deposit"
+payment_method,"Do you accept card payments?"
+payment_method,"Can I pay with M-Pesa?"
+
+# Wishlist / saved properties
+save_property,"Save this property"
+save_property,"Add Mum's Backpackers to my saved list"
+show_saves,"Show my saved properties"
+remove_saved,"Remove Mum's Backpackers from my saved list"
+
+# Vehicle rentals
+rent_car,"I want to rent a car from 2026-09-01 to 2026-09-05"
+rent_car,"Reserve an SUV for 3 days starting 2026-10-10"
+rent_motorbike,"I need a motorbike for 2 days"
+rent_motorbike,"Book a sport motorbike from Jan 10 to Jan 12"
+
+# SGR / transfers
+transport_options,"Book SGR transfer from Miritini to Diani on 2026-09-01"
+transport_options,"I need an airport transfer from Ukunda Airstrip on 2026-09-05"
+transport_options,"Can you pick me up after my flight arrival?"
+
+# Multilingual examples (Swahili)
+greeting,"habari"
+find_accommodation,"Nataka nyumba ya kukodisha kwa watu 4"
+save_property,"Nataka kuhifadhi nyumba hii"
+rent_car,"Nataka kukodisha gari"
+

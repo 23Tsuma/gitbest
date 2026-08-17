@@ -77,12 +77,7 @@ export default function Safaris() {
   );
 
   return (
-    <div
-      className="min-h-screen text-slate-100 pb-20 bg-cover bg-center bg-no-repeat bg-fixed relative selection:bg-amber-500 selection:text-slate-950"
-      style={{ backgroundImage: `url(${bch3})` }}
-    >
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-900/40 to-slate-950/70 backdrop-blur-[1px] z-10" />
-
+    <div className="min-h-screen bg-white text-slate-900 pb-20 relative">
       <div className="relative z-20">
         <PageHero
           eyebrow={<span className="text-amber-500 tracking-[0.3em]">Bespoke Coastal Hospitality</span>}
@@ -99,11 +94,7 @@ export default function Safaris() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* LEFT SIDE */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="relative bg-slate-900/30 border border-white/[0.06] rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl overflow-hidden">
-                <div className="absolute inset-0 pointer-events-none">
-                  <div className="h-full w-full opacity-70 bg-gradient-to-b from-emerald-400/10 via-transparent to-transparent" />
-                </div>
-
+              <div className="relative bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm overflow-hidden">
                 <div className="relative">
                   <div className="w-full h-48 sm:h-60 rounded-xl overflow-hidden mb-6">
                     <img
@@ -111,9 +102,8 @@ export default function Safaris() {
                       alt="Kenyan Wildlife Savannah Safari"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 to-transparent" />
-                    <span className="absolute bottom-3 left-3 bg-white/10 backdrop-blur-md border border-white/20 text-white text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-md flex items-center gap-1.5">
-                      <Trees size={12} className="text-emerald-400" /> Magical Kenya Wilderness
+                    <span className="absolute bottom-3 left-3 bg-white border border-slate-200 text-[var(--brand-black)] text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-md flex items-center gap-1.5">
+                      <Trees size={12} className="text-[var(--brand-secondary)]" /> Magical Kenya Wilderness
                     </span>
                   </div>
 

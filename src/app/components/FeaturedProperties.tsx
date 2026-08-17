@@ -8,6 +8,7 @@ const MUMS_NAME = "Mum's Backpackers";
 import { PROPERTIES, type Property } from "../data/properties";
 import { RotatingImage } from "./RotatingImage";
 import { useCurrency } from "../context/CurrencyContext";
+import { isSaved, toggleSaved } from "../services/favorites";
 
 const FILTERS = ["All", "Beachfront", "Budget", "Luxury", "Family"];
 const SORT_OPTIONS = ["Price: Low to High", "Price: High to Low", "Most Reviews"];
@@ -38,8 +39,12 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
 
   const isMums = p.name === MUMS_NAME;
 
+  useEffect(() => {
+    setSaved(isSaved("property", String(p.id)));
+  }, [p.id]);
+
   return (
-    <div className="group relative bg-white border border-emerald-100/80 rounded-2xl overflow-hidden hover:border-emerald-400/60 transition-all duration-400 hover:shadow-2xl hover:shadow-emerald-900/30 flex flex-col shadow-xl shadow-black/15">
+    <div className="group relative bg-white border border-stone-200 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-lg flex flex-col shadow-sm">
 
       {/* Image */}
       <div className="relative h-56 overflow-hidden bg-[#0b1219]">
@@ -66,8 +71,7 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0d1a28] via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        {/* subtle overlays removed to keep cards clean on white background */}
 
         {p.badge && (
           <span className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider uppercase backdrop-blur-sm ${badgeColors[p.badge] ?? "bg-white/10 text-white border border-white/20"}`}>
@@ -76,11 +80,16 @@ function PropertyCard({ p, onReserve, onExplore }: { p: Property; onReserve: (p:
         )}
 
         <button
-          onClick={() => setSaved(!saved)}
-          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center hover:bg-black/60 transition-colors border border-white/10"
+          onClick={() => {
+            const items = toggleSaved({ id: String(p.id), type: "property", name: p.name });
+            setSaved(isSaved("property", String(p.id)));
+          }}
+          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center hover:bg-white transition-colors border border-stone-200"
           type="button"
+          aria-pressed={saved}
+          title={saved ? "Saved" : "Save"}
         >
-          <Heart className={`w-4 h-4 transition-colors ${saved ? "fill-rose-400 text-rose-400" : "text-stone-400"}`} />
+          <Heart className={`w-4 h-4 transition-colors ${saved ? "fill-[#c9a84c] text-[#c9a84c]" : "text-stone-400"}`} />
         </button>
 
         <div className="absolute bottom-3 left-3 flex gap-1.5 flex-wrap">
@@ -346,37 +355,12 @@ const navigate = useNavigate();
 return (
     <section
       id="handpicked-stays"
-      className={`relative overflow-hidden bg-[#ede4d2] ${
+      className={`relative overflow-hidden bg-stone-50 ${
         isStayPage
           ? "min-h-screen pt-28 sm:pt-32 pb-20"
-          : "pt-16 pb-20 mx-3 sm:mx-4 md:mx-6 lg:mx-8 my-8 md:my-12 rounded-2xl md:rounded-[2rem]"
+          : "pt-16 pb-20 mx-3 sm:mx-4 md:mx-6 lg:mx-8 my-8 md:my-12"
       }`}
     >
-      {/* Deep navy gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0d1b2a]/70 via-[#1e3a5f]/50 to-[#162d45]/35 pointer-events-none" />
-
-      {/* Subtle gold top border accent */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/40 to-transparent pointer-events-none" />
-
-      {/* Ambient glow — soft navy halo */}
-      <div className="absolute -top-32 -right-32 w-[30rem] h-[30rem] bg-[#1e3a5f]/15 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-0 -left-32 w-[26rem] h-[26rem] bg-[#0d1b2a]/10 rounded-full blur-[140px] pointer-events-none" />
-
-      {/* Decorative botanical sprig - top right — elevated gold opacity on dark bg */}
-      <svg className="absolute -top-8 -right-8 w-72 h-72 text-[#C9A84C]/[0.12] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
-        <path d="M40 180 Q70 130 100 90 Q130 50 170 20" />
-        <path d="M55 155 Q70 140 85 145" />
-        <path d="M70 130 Q90 115 105 120" />
-        <path d="M90 100 Q110 85 125 90" />
-        <path d="M115 70 Q135 55 150 60" />
-        <path d="M140 40 Q160 25 175 30" />
-        <circle cx="170" cy="20" r="6" fill="currentColor" opacity="0.6" />
-      </svg>
-
-      {/* Decorative organic blob - bottom left */}
-      <svg className="absolute -bottom-10 -left-12 w-80 h-80 text-[#C9A84C]/[0.08] pointer-events-none hidden md:block" viewBox="0 0 200 200" fill="currentColor">
-        <path d="M40 100 Q30 50 80 35 Q140 25 165 70 Q190 120 150 160 Q100 195 60 165 Q20 135 40 100 Z" />
-      </svg>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
 
@@ -384,15 +368,15 @@ return (
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="h-px w-8 bg-[#c9a84c]" />
-              <span className="text-[#c9a84c] text-[10px] font-bold uppercase tracking-[0.3em]">Where to Stay</span>
-            </div>
-<h2 className="text-3xl md:text-4xl font-light text-white tracking-wide" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Handpicked Stays in <span className="text-[#c9a84c]">Diani</span>
-            </h2>
-            <p className="text-white/80 font-light mt-2 text-sm max-w-md">
-              Carefully vetted accommodations for every traveller — from barefoot luxury to smart budgets.
-            </p>
+                  <div className="h-px w-8 bg-[#c9a84c]" />
+                  <span className="text-[#c9a84c] text-[10px] font-bold uppercase tracking-[0.3em]">Where to Stay</span>
+                </div>
+    <h2 className="text-3xl md:text-4xl font-light text-black tracking-wide" style={{ fontFamily: "'Playfair Display', serif" }}>
+                  Handpicked Stays in <span className="text-[#c9a84c]">Diani</span>
+                </h2>
+                <p className="text-stone-600 font-light mt-2 text-sm max-w-md">
+                  Carefully vetted accommodations for every traveller — from barefoot luxury to smart budgets.
+                </p>
           </div>
 
           {/* Sort */}

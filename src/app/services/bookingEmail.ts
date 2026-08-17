@@ -147,6 +147,10 @@ export type PropertyBookingPayload = {
   email: string;
   phone: string;
   specialRequests: string;
+  // Optional deposit/payment details
+  depositPaid?: boolean;
+  depositAmountKes?: number;
+  paymentMethod?: string;
 };
 
 /**
@@ -176,6 +180,9 @@ export async function sendPropertyBookingEmail(payload: PropertyBookingPayload):
     `Total:            ${formatKes(payload.totalPriceKes)}`,
     "",
     payload.specialRequests ? `Special Requests:  ${payload.specialRequests}` : "Special Requests:  None",
+    payload.depositAmountKes ? `Deposit Paid:      ${payload.depositPaid ? "Yes" : "No"}` : undefined,
+    payload.depositAmountKes ? `Deposit Amount:    ${payload.depositAmountKes ? formatKes(payload.depositAmountKes) : "-"}` : undefined,
+    payload.paymentMethod ? `Payment Method:    ${payload.paymentMethod}` : undefined,
     "",
     "This booking request was automatically generated from the Kalisana Handpicked Stays / property page."
   ].join("\n");

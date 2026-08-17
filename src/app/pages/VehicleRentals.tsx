@@ -219,76 +219,68 @@ export default function VehicleRentals() {
   }, [rentalType]);
 
   return (
-    <section className="relative min-h-screen pt-28 pb-16 text-white"
-      style={{
-        backgroundImage: `url(${BCH3_BG})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
-      }}
-    >
-      <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/80 via-zinc-950/70 to-zinc-950/90" />
+    <section className="relative min-h-screen pt-28 pb-16 bg-white text-slate-900">
+      <div className="relative z-0" />
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div className="mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
-            <MapPin className="w-4 h-4 text-amber-300" />
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-300">Vehicle Rentals</span>
+            <MapPin className="w-4 h-4 text-[var(--brand-yellow)]" />
+            <span className="text-xs font-bold uppercase tracking-widest text-[var(--brand-yellow)]">Vehicle Rentals</span>
           </div>
-          <h1 className="mt-4 text-4xl font-black tracking-tight">{rentalType === "car" ? "Car" : "Motorbike"} Rentals in Diani</h1>
-          <p className="mt-3 text-stone-300 max-w-2xl">Pick your ride, choose your dates, and rent it directly.</p>
+          <h1 className="mt-4 text-4xl font-black tracking-tight text-[var(--brand-black)]">{rentalType === "car" ? "Car" : "Motorbike"} Rentals in Diani</h1>
+          <p className="mt-3 text-slate-700 max-w-2xl">Pick your ride, choose your dates, and rent it directly.</p>
         </div>
 
         <div className="flex gap-2 mb-6">
           <button
-            className={`px-4 py-2 rounded-xl border font-bold text-sm transition ${rentalType === "car" ? "bg-amber-400 text-slate-950 border-amber-400" : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"}`}
+            className={`px-4 py-2 rounded-xl border font-bold text-sm transition ${rentalType === "car" ? "bg-[var(--brand-yellow)] text-[var(--brand-black)] border-[var(--brand-yellow)]" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
             onClick={() => setRentalType("car")}
           >
             <Car className="inline w-4 h-4 mr-2 -mt-0.5" />Car
           </button>
           <button
-            className={`px-4 py-2 rounded-xl border font-bold text-sm transition ${rentalType === "motorbike" ? "bg-amber-400 text-slate-950 border-amber-400" : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"}`}
+            className={`px-4 py-2 rounded-xl border font-bold text-sm transition ${rentalType === "motorbike" ? "bg-[var(--brand-yellow)] text-[var(--brand-black)] border-[var(--brand-yellow)]" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
             onClick={() => setRentalType("motorbike")}
           >
             <Bike className="inline w-4 h-4 mr-2 -mt-0.5" />Motorbike
           </button>
         </div>
-
 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((r) => (
-            <div key={r.id} className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden hover:border-amber-400/40 transition flex flex-col">
-              <div className="relative h-36 sm:h-40 overflow-hidden">
-                <img src={r.image} alt={r.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-transparent to-transparent" />
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-[9px] font-bold uppercase tracking-widest">
+            <div key={r.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-md transition flex flex-col">
+              <div className="relative h-36 sm:h-40 overflow-hidden bg-slate-100">
+                <img src={r.image} alt={r.name} className="w-full h-full object-cover" />
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[var(--brand-black)] text-[9px] font-bold uppercase tracking-widest">
                   {r.type === "car" ? <Car className="w-3 h-3" /> : <Bike className="w-3 h-3" />}
                   {r.type === "car" ? "Self-Drive Car" : "Motorbike"}
                 </span>
               </div>
 
-              <div className="p-4 sm:p-5 flex flex-col flex-1">
+              <div className="p-4 sm:p-5 flex flex-col flex-1 text-[var(--brand-black)]">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-amber-300">
-                      <Star className="w-4 h-4 fill-amber-300" />
+                    <div className="flex items-center gap-2 text-[var(--brand-yellow)]">
+                      <Star className="w-4 h-4 fill-[var(--brand-yellow)]" />
                       <span className="font-black">{r.rating.toFixed(1)}</span>
                     </div>
                     <h2 className="mt-2 text-lg sm:text-xl font-black">{r.name}</h2>
-                    <div className="mt-2 text-amber-300 text-base sm:text-lg font-black">{r.priceDisplay}</div>
-                    <div className="mt-1 text-stone-300 text-sm">{r.pricing}</div>
+                    <div className="mt-2 text-[var(--brand-yellow)] text-base sm:text-lg font-black">{r.priceDisplay}</div>
+                    <div className="mt-1 text-slate-600 text-sm">{r.pricing}</div>
                   </div>
                 </div>
 
-                <ul className="mt-3 space-y-1.5">
+                <ul className="mt-3 space-y-1.5 text-slate-700">
                   {r.includes.map((inc) => (
                     <li key={inc} className="text-sm text-stone-200 flex items-start gap-2">
-                      <span className="mt-1 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                      <span className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--brand-yellow)] shrink-0" />
                       {inc}
                     </li>
                   ))}
                 </ul>
 
+                <div className="mt-4" />
                 <button onClick={() => setRentalFormTarget(r)}
-                  className="mt-auto pt-4 inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-amber-500/20">
+                  className="mt-auto inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 rounded-xl bg-[var(--brand-yellow)] text-[var(--brand-black)] font-black hover:brightness-105 active:scale-[0.98] transition-all shadow-sm border border-[var(--brand-yellow)]">
                   <Calendar className="w-4 h-4" /> Rent Vehicle
                 </button>
               </div>

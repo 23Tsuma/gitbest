@@ -78,15 +78,7 @@ export default function SGRTransfers() {
   );
 
   return (
-    <div
-      className="min-h-screen text-slate-100 pb-20 bg-cover bg-center bg-no-repeat bg-fixed relative selection:bg-amber-500 selection:text-slate-950"
-      style={{
-        backgroundImage:`url(${bch3})`
-          
-      }}
-    >
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-900/40 to-slate-950/70 backdrop-blur-[1px] z-10" />
-
+    <div className="min-h-screen bg-white text-slate-900 pb-20 relative">
       <div className="relative z-20">
         <PageHero
           eyebrow={<span className="text-amber-500 tracking-[0.3em]">Bespoke Coastal Hospitality</span>}

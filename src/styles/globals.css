@@ -3,6 +3,12 @@
 :root {
   --kp-orange: #f59e0b; /* amber-500-ish */
   --kp-orange-dark: #d97706;
+  /* Site palette */
+  --brand-white: #ffffff;
+  --brand-black: #0B151F;
+  --brand-yellow: #c9a84c; /* main golden */
+  --brand-yellow-2: #e5c158;
+  --brand-secondary: #0b7fa6; /* blendable secondary color */
 }
 
 /* Reset baseline system cursor */

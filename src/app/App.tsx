@@ -33,6 +33,7 @@ const Excursions = React.lazy(() => import("./pages/Excursions").then(m => ({ de
 const Hotels = React.lazy(() => import("./pages/Hotels").then(m => ({ default: m.default })));
 const VehicleRentals = React.lazy(() => import("./pages/VehicleRentals").then(m => ({ default: m.default })));
 const AboutUs = React.lazy(() => import("./pages/AboutUs").then(m => ({ default: m.default })));
+const Saved = React.lazy(() => import("./pages/Saved").then(m => ({ default: m.default })));
 
 /* ---------------- ICONS ---------------- */
 
@@ -658,6 +659,7 @@ function AnimatedRoutes() {
         <Route path="/airport-transfers" element={<AppShell><AirportTransfers /></AppShell>} />
         <Route path="/sgr-transfers" element={<AppShell><SGRTransfers /></AppShell>} />
         <Route path="/safaris" element={<AppShell><Safaris /></AppShell>} />
+        <Route path="/saved" element={<AppShell><Saved /></AppShell>} />
         <Route path="/excursions" element={<AppShell><Excursions /></AppShell>} />
         <Route path="/admin/inquiries" element={<AppShell><AdminInbox /></AppShell>} />
       </Routes>

@@ -5,7 +5,7 @@ import { Menu, X, Globe, ChevronDown, Bot, Send, MessageCircle, ChevronRight, Ca
 // --- DATA & ASSETS IMPORTS ---
 import logoImg from "../../imports/logo.jpeg";
 import { PROPERTIES, type Property } from "../data/properties";
-import { processQuery, RAGResponse } from "../services/ragPipeline";
+import { converseWithBotpress } from "../services/botpressClient";
 import { getOrCreateSession, getSession } from "../services/conversationMemory";
 
 // ==========================================
@@ -131,34 +131,27 @@ export function DianiAIConciergeWidget() {
     setShowQuickPrompts(false);
     setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
     setIsTyping(true);
-
-    // Simulate processing delay
-    setTimeout(() => {
+    (async () => {
       try {
-        const response = processQuery(userMsg, sessionId);
+        const resp = await converseWithBotpress(userMsg, sessionId);
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: response.text,
-            actions: response.actions,
+            content: resp.text,
+            actions: resp.actions,
           },
         ]);
-        // Update session id
-        if (response.sessionId && response.sessionId !== sessionId) {
-          setSessionId(response.sessionId);
-        }
-      } catch (e) {
+        if (resp.sessionId && resp.sessionId !== sessionId) setSessionId(resp.sessionId);
+      } catch (err) {
         setMessages((prev) => [
           ...prev,
-          {
-            role: "assistant",
-            content: "I apologize, but I encountered an error. Please try again or contact us on WhatsApp at +254 792 850 349.",
-          },
+          { role: "assistant", content: "I apologize, but I encountered an error. Please try again or contact us on WhatsApp at +254 792 850 349." },
         ]);
+      } finally {
+        setIsTyping(false);
       }
-      setIsTyping(false);
-    }, 800 + Math.random() * 400);
+    })();
   }, [input, sessionId]);
 
   const handleAction = useCallback((action: { label: string; kind: string; propertyId?: number; propertyName?: string }) => {

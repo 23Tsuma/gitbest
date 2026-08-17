@@ -322,6 +322,13 @@ useEffect(() => {
               Book Your Stay
             </Link>
 
+            <Link
+              to="/saved"
+              className="hidden md:inline-flex items-center justify-center text-[11px] font-medium bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-full hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              My Saves
+            </Link>
+
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

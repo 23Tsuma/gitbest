@@ -50,7 +50,7 @@ function formatDateShort(iso: string): string {
    STEP INDICATOR
    ========================================================= */
 function StepIndicator({ step }: { step: number }) {
-  const labels = ["Your Stay", "Availability", "Details", "Confirmed"];
+  const labels = ["Your Stay", "Availability", "Details", "Payment", "Confirmed"];
   return (
     <div className="flex items-center gap-0">
       {labels.map((label, i) => {
@@ -616,6 +616,7 @@ export function BookingModal() {
   const [submitting, setSubmitting] = useState(false);
   const [reservationRef, setReservationRef] = useState("");
   const [availability, setAvailability] = useState<GoogleAvailabilityResult | null>(null);
+  const [depositPaid, setDepositPaid] = useState(false);
 
   const [stayData, setStayData] = useState({ checkIn: "", checkOut: "", adults: 2, children: 0, roomType: "" });
   const [personalData, setPersonalData] = useState({ fullName: "", email: "", phone: "", specialRequests: "" });
@@ -651,7 +652,7 @@ export function BookingModal() {
   }, [isOpen]);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape" && step !== 4) handleClose(); };
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape" && step !== 5) handleClose(); };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [step]);
@@ -662,9 +663,16 @@ export function BookingModal() {
   const handlePersonalChange = (f: string, v: string) => setPersonalData((d) => ({ ...d, [f]: v }));
 
   const handleSubmit = async () => {
+    // Previously this function sent the booking email. We now defer final send
+    // until after the deposit/payment step so user can pay a deposit in step 4.
+    // Move to payment step.
+    if (!selectedProperty || !availability) return;
+    setStep(4);
+  };
+
+  const finalizeBooking = async (paid = false, depositAmountKes?: number, method?: string) => {
     if (!selectedProperty || !availability) return;
     setSubmitting(true);
-
     const ref = generateRef();
     const nights = availability.nights;
     const payload: PropertyBookingPayload = {
@@ -683,22 +691,67 @@ export function BookingModal() {
       email: personalData.email.trim(),
       phone: personalData.phone.trim(),
       specialRequests: personalData.specialRequests.trim(),
+      depositPaid: paid,
+      depositAmountKes: depositAmountKes,
+      paymentMethod: method,
     };
 
-    // Send the booking request to the booking desk email.
     const result = await sendPropertyBookingEmail(payload);
-
     if (!result.ok) {
-      // Fallback: open the user's mail client with the details pre-filled so the request is never lost.
       const mailtoUrl = buildPropertyMailtoFallback(payload);
       window.open(mailtoUrl, "_blank", "noopener,noreferrer");
       console.warn("Email send failed, mailto fallback opened:", result.error);
     }
 
     setReservationRef(ref);
-    setStep(4);
+    setDepositPaid(paid);
+    setStep(5);
     setSubmitting(false);
   };
+
+  /* =========================================================
+     PAYMENT / DEPOSIT STEP
+     ========================================================= */
+  function DepositStep({ onBack }: { onBack: () => void }) {
+    if (!availability) return null;
+    const total = availability.totalPriceKes ?? 0;
+    const depositPercent = 20;
+    const depositAmount = Math.ceil((total * depositPercent) / 100);
+
+    return (
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-2xl font-black text-white tracking-tight" style={{ fontFamily: "'Playfair Display', serif" }}>
+            Deposit Payment
+          </h2>
+          <p className="text-stone-500 text-sm mt-1">Pay a {depositPercent}% deposit to secure your reservation (optional)</p>
+        </div>
+
+        <div className="bg-white/4 border border-white/8 rounded-2xl p-4 space-y-2.5">
+          <div className="flex justify-between text-sm"><span className="text-stone-500">Total</span><span className="text-white font-semibold">{formatKes(total)}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-stone-500">Deposit ({depositPercent}%)</span><span className="text-[#e5c158] font-bold">{formatKes(depositAmount)}</span></div>
+        </div>
+
+        <div className="flex gap-3">
+          <button type="button" onClick={onBack} className="flex items-center gap-1.5 border border-white/10 text-stone-400 hover:text-white hover:border-white/20 px-5 py-3.5 rounded-xl text-sm font-bold transition flex-shrink-0">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+          <button
+            type="button"
+            onClick={() => finalizeBooking(true, depositAmount, "Card")}
+            className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[#c9a84c] to-[#e5c158] text-[#0B151F] font-black py-3.5 rounded-xl text-sm tracking-wide transition-all hover:brightness-110 hover:shadow-lg"
+          >
+            Pay Deposit · {formatKes(depositAmount)}
+          </button>
+        </div>
+
+        <div className="text-center text-sm text-stone-500">Or skip deposit and send reservation request now.</div>
+        <button type="button" onClick={() => finalizeBooking(false, 0, "None")} className="w-full border border-white/10 text-stone-400 hover:text-white hover:border-white/20 py-3 rounded-xl text-sm font-bold transition">
+          Send Reservation Request Without Deposit
+        </button>
+      </div>
+    );
+  }
 
   if (!isOpen) return null;
 
@@ -770,6 +823,7 @@ export function BookingModal() {
               onBack={() => setStep(1)}
               onProceed={(result) => {
                 setAvailability(result);
+                setAvailability(result);
                 setStep(3);
               }}
               onRetry={() => {
@@ -789,6 +843,9 @@ export function BookingModal() {
             />
           )}
           {step === 4 && (
+            <DepositStep onBack={() => setStep(3)} />
+          )}
+          {step === 5 && (
             <Step3
               reservationRef={reservationRef}
               propertyName={property.name}
